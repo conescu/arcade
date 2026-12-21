@@ -1,0 +1,37 @@
+name: Point /latest/ at the published release
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: latest
+  cancel-in-progress: false
+
+jobs:
+  latest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Write the release pages
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: node tools/paths.js "$TAG"
+      - name: Commit and push
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          git config user.name conescu
+          git config user.email 140579931+conescu@users.noreply.github.com
+          git add public/latest public/r
+          if git diff --cached --quiet; then echo "No change"; exit 0; fi
+          git commit -m "Point /latest/ at $TAG"
+          git push origin HEAD:${{ github.event.repository.default_branch }}

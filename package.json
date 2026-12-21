@@ -1,0 +1,13 @@
+{
+  "name": "saas-arcade",
+  "version": "2.0.0",
+  "description": "22 pretend SaaS apps with fake data, for testing demo, QA and recording tools.",
+  "license": "MIT",
+  "private": true,
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node test/check.js && node test/security.js"
+  },
+  "engines": { "node": ">=18" }
+}

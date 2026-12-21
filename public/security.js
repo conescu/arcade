@@ -1,0 +1,173 @@
+(window.ARCADE_EXT=window.ARCADE_EXT||[]).push(function(core){
+'use strict';
+var esc=core.esc,Q=core.Q,on=core.on,TP=core.TP,root=core.root,O=function(){return core.office};
+var MODE=String(Q.security||'0').toLowerCase();
+var LEVELS={'0':'Open','1':'Password','2':'Password and emailed code','3':'Password and authenticator code','4':'Password and text-message code','5':'Password and picture puzzle','push':'Password and approval on your phone','sso':'Single sign-on only','passkey':'Passkey only','invite':'Invite only'};
+if(!LEVELS[MODE])MODE='1';
+var ACTIVE=MODE!=='0';
+var K={acc:'arcade:'+TP+'accounts',sess:'arcade:'+TP+'session',pend:'arcade:'+TP+'pending',tok:'arcade:'+TP+'tokens',lock:'arcade:'+TP+'locks',dev:'arcade:'+TP+'device',keys:'arcade:'+TP+'passkeys'};
+var ROLES={Admin:[],Staff:['delete','reset','reset-all'],Contractor:['create','update','delete','reset','reset-all'],Customer:['create','update','delete','reset','reset-all']};
+var LOCK_AT=parseInt(Q.lockout,10)||0,IDLE=idle(Q.timeout),msg='',stepped=null;
+
+function get(k,d){try{var v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(x){return d}}
+function put(k,v){try{if(v==null)localStorage.removeItem(k);else localStorage.setItem(k,JSON.stringify(v))}catch(x){}}
+function sget(k){try{return JSON.parse(sessionStorage.getItem(k))}catch(x){return null}}
+function sput(k,v){try{if(v==null)sessionStorage.removeItem(k);else sessionStorage.setItem(k,JSON.stringify(v))}catch(x){}}
+function idle(v){if(!v)return 0;var m=String(v).match(/^(\d+)(s?)$/);return m?Number(m[1])*(m[2]?1000:60000):0}
+function token(){var s='',c='abcdefghijkmnpqrstuvwxyz23456789';for(var i=0;i<20;i++)s+=c[Math.floor(Math.random()*c.length)];return s}
+
+var BUILTIN=O().people.map(function(p){return p.email});
+function account(email){email=String(email||'').trim().toLowerCase();var a=get(K.acc,{})[email];if(a)return a;var p=BUILTIN.indexOf(email)>-1&&O().person(email);return p?{email:p.email,name:p.name,role:p.role==='Customer'?'Customer':p.role,password:'arcade',builtin:true}:null}
+function saveAccount(a){var all=get(K.acc,{});all[a.email]=a;put(K.acc,all);O().addPerson({name:a.name,email:a.email,role:a.role,phone:a.phone||''})}
+Object.keys(get(K.acc,{})).forEach(function(e){var a=get(K.acc,{})[e];O().addPerson({name:a.name,email:a.email,role:a.role})});
+function current(){var e=null;try{e=localStorage.getItem(core.signKey())}catch(x){}return e?account(e):null}
+function role(){if(ACTIVE){var a=current();return a?a.role:'Admin'}var r=String(Q.role||'').toLowerCase();for(var k in ROLES)if(k.toLowerCase()===r)return k;return'Admin'}
+function setMe(email){var p=O().person(email);try{localStorage.setItem('arcade:'+TP+'office-me',p?p.key:'')}catch(x){}}
+
+function signIn(a){try{localStorage.setItem(core.signKey(),a.email)}catch(x){}put(K.sess,{email:a.email,last:Date.now()});sput(K.pend,null);setMe(a.email);
+ var locks=get(K.lock,{});delete locks[a.email];put(K.lock,locks);core.send('signin');
+ if(on('newdevice')&&!get(K.dev,null)){put(K.dev,{at:Date.now()});O().send({kind:'mail',to:a.email,from:'SaaS Arcade security <security@example.com>',subject:'New sign-in to your account',body:'Your account was just used to sign in from a new device:\n\n'+deviceName()+'\n\nIf this was you, there\'s nothing to do. If not, reset your password.',link:'#/forgot',linkText:'Reset my password'});msg='We noticed a new device and emailed you about it.'}
+ else put(K.dev,get(K.dev,{at:Date.now()}));
+ go(location.hash.split('?')[0].match(/^#\/(signup|forgot|reset|join|idp|verify)/)?'#/':null)}
+function signOut(why){try{localStorage.removeItem(core.signKey())}catch(x){}put(K.sess,null);sput(K.pend,null);msg=why||'';core.send('signout');go('#/')}
+function go(h){if(h&&location.hash!==h)location.hash=h;else core.render()}
+function deviceName(){var u=navigator.userAgent;return(/Chrome\//.test(u)?'Chrome':/Firefox\//.test(u)?'Firefox':/Safari\//.test(u)?'Safari':'A browser')+' on '+(/Mac/.test(u)?'Mac':/Windows/.test(u)?'Windows':/Android/.test(u)?'Android':/iPhone|iPad/.test(u)?'iOS':'Linux')}
+function locked(email){if(!LOCK_AT)return false;var l=get(K.lock,{})[email];return l&&l.n>=LOCK_AT}
+function miss(email){if(!LOCK_AT)return'';var all=get(K.lock,{}),l=all[email]||{n:0};l.n+=1;all[email]=l;put(K.lock,all);
+ if(l.n>=LOCK_AT){var t=token();tok(t,{type:'unlock',email:email});O().send({kind:'mail',to:email,from:'SaaS Arcade security <security@example.com>',subject:'Your account is locked',body:'There were '+LOCK_AT+' wrong tries, so we locked your account.\n\nUse the link below to unlock it.',link:'#/reset/'+t,linkText:'Unlock and reset password'});return' Your account is now locked. We emailed you a link to unlock it.'}
+ return' '+(LOCK_AT-l.n)+' '+(LOCK_AT-l.n===1?'try':'tries')+' left.'}
+function tok(t,v){var all=get(K.tok,{});all[t]=v;put(K.tok,all)}
+function untok(t){var all=get(K.tok,{}),v=all[t];return v||null}
+function burn(t){var all=get(K.tok,{});delete all[t];put(K.tok,all)}
+
+/* second steps */
+function second(a){var m=MODE;
+ if(m==='2'||m==='4'){var code=O().sendCode(a.email,m==='4'?'sms':'mail','SaaS Arcade','sign in');sput(K.pend,{email:a.email,step:'code',via:m==='4'?'sms':'mail',code:code});setMe(a.email);return core.render()}
+ if(m==='3'){sput(K.pend,{email:a.email,step:'totp'});return core.render()}
+ if(m==='push'){var it=O().approval(a.email,'SaaS Arcade','Is this you signing in from '+deviceName()+'?');setMe(a.email);sput(K.pend,{email:a.email,step:'push',n:it.n});return core.render()}
+ signIn(a)}
+function captcha(){var c=sget('arcade:'+TP+'captcha');if(!c){var s='',ch='ABCDEFGHJKMNPQRSTUVWXYZ23456789',r=on('test')?core.rng('captcha'+TP):Math.random;for(var i=0;i<5;i++)s+=ch[Math.floor(r()*ch.length)];c={text:s};sput('arcade:'+TP+'captcha',c)}return c.text}
+function captchaSVG(t){var r=core.rng('cap'+t),out='<svg class="captcha-img" viewBox="0 0 200 64" width="200" height="64" role="img" aria-label="Puzzle picture"><rect width="200" height="64" fill="#eef2f7"/>';
+ for(var i=0;i<6;i++)out+='<path d="M'+Math.round(r()*200)+' '+Math.round(r()*64)+' Q'+Math.round(r()*200)+' '+Math.round(r()*64)+' '+Math.round(r()*200)+' '+Math.round(r()*64)+'" stroke="#94a3b8" fill="none" stroke-width="2"/>';
+ t.split('').forEach(function(c,i){out+='<text x="'+(22+i*34)+'" y="'+(42+Math.round(r()*10-5))+'" transform="rotate('+Math.round(r()*30-15)+' '+(30+i*34)+' 36)" font-size="30" font-family="monospace" font-weight="700" fill="#1e293b">'+c+'</text>'});return out+'</svg>'}
+
+/* pages */
+function card(title,body,id){document.title=title+' | SaaS arcade';root.innerHTML='<div class="lobby signin"><div class="signin-card" id="'+(id||'auth-card')+'"><h1>SaaS Arcade</h1>'+body+'</div></div>';var f=root.querySelector('input:not([type=hidden])');if(f)f.focus()}
+function note(){var m=msg;msg='';return m?'<div class="signin-note" id="auth-note" role="status">'+esc(m)+'</div>':''}
+function err(e){return e?'<div class="signin-err" id="signin-error" role="alert">'+esc(e)+'</div>':''}
+function field(id,label,type,val,ac){return'<label for="'+id+'">'+label+'<input id="'+id+'" data-demi="'+id+'" name="'+id.replace(/^\w+-/,'')+'" type="'+type+'"'+(val?' value="'+esc(val)+'"':'')+(ac?' autocomplete="'+ac+'"':'')+'></label>'}
+function links(){return'<p class="signin-links">'+(MODE==='invite'||MODE==='sso'?'':'<a href="#/signup" id="link-signup" data-demi="link-signup">Create an account</a>')+(MODE==='sso'||MODE==='passkey'?'':'<a href="#/forgot" id="link-forgot" data-demi="link-forgot">Forgot password?</a>')+'</p>'}
+var E='';
+function signinPage(){var p=sget(K.pend),e=E;E='';
+ if(p&&p.step==='code')return card('Enter your code','<p>We sent a 6-digit code to your '+(p.via==='sms'?'phone':'email')+' ('+esc(p.email)+'). Open the Office to read it.</p>'+note()+err(e)+'<form id="code-form" data-demi="code-form">'+field('auth-code','Code','text','','one-time-code')+'<button class="btn primary" id="btn-verify" data-demi="btn-verify">Verify</button></form><p class="signin-links"><a href="#/office" data-demi="link-office">Open the Office</a><a href="#" data-sec="resend" id="link-resend" data-demi="link-resend">Send a new code</a><a href="#" data-sec="cancel" data-demi="link-cancel">Start over</a></p>');
+ if(p&&p.step==='totp')return card('Authenticator code','<p>Enter the 6-digit code from your authenticator app. In the arcade it\'s in Office, Phone, Authenticator.</p>'+note()+err(e)+'<form id="totp-form" data-demi="totp-form">'+field('auth-totp','Code','text','','one-time-code')+'<button class="btn primary" id="btn-verify" data-demi="btn-verify">Verify</button></form><p class="signin-links"><a href="#/office" data-demi="link-office">Open the Office</a><a href="#" data-sec="cancel" data-demi="link-cancel">Start over</a></p>');
+ if(p&&p.step==='push'){var it=O().item(p.n);if(it&&it.status==='approved'){signIn(account(p.email));return}
+  if(it&&it.status==='denied'){sput(K.pend,null);E='The sign-in was denied on your phone.';return signinPage()}
+  return card('Check your phone','<p>We sent a sign-in request to '+esc(p.email)+'\'s phone. Approve it in Office, Phone, Approvals.</p>'+note()+'<p class="signin-wait" id="push-wait">Waiting for approval…</p><p class="signin-links"><a href="#/office" data-demi="link-office">Open the Office</a><a href="#" data-sec="cancel" data-demi="link-cancel">Start over</a></p>')}
+ if(MODE==='sso')return card('Sign in','<p>Your company signs in with Arcade ID.</p>'+note()+err(e)+'<a class="btn primary sso-btn" id="btn-sso" data-demi="btn-sso" href="#/idp">Continue with Arcade ID</a>');
+ if(MODE==='passkey')return card('Sign in','<p>This app uses passkeys instead of passwords.</p>'+note()+err(e)+'<button class="btn primary" id="btn-passkey" data-demi="btn-passkey" data-sec="passkey">Sign in with a passkey</button>'+links());
+ card('Sign in','<p>Sign in to open the apps.</p>'+note()+err(e)+'<form id="auth-form" data-demi="auth-form">'+field('auth-email','Email','email',sget('arcade:'+TP+'last-email')||'','username')+field('auth-password','Password','password','','current-password')+
+  (MODE==='5'?'<div class="captcha" id="captcha" data-demi="captcha"><p>Type the characters in the picture.</p>'+captchaSVG(captcha())+field('auth-captcha','Characters','text','','off')+'<a href="#" data-sec="newpic" id="link-newpic" data-demi="link-newpic">New picture</a></div>':'')+
+  '<button class="btn primary" id="btn-signin" data-demi="btn-signin" type="submit">Sign in</button></form>'+links()+'<p class="signin-hint">Built-in people: alex, jordan, taylor or casey @example.com. The password is <b>arcade</b>. Level: '+esc(LEVELS[MODE])+'.</p>')}
+function signupPage(){var p=sget('arcade:'+TP+'signup'),e=E;E='';
+ if(MODE==='invite')return card('Invite only','<p>New accounts need an invite from an admin. Ask a teammate to invite you.</p><p class="signin-links"><a href="#/">Back to sign in</a></p>');
+ if(p&&p.code)return card('Check your email','<p>We sent a code to '+esc(p.email)+'. Enter it to finish creating your account.</p>'+err(e)+'<form id="verify-form" data-demi="verify-form">'+field('signup-code','Code','text','','one-time-code')+'<button class="btn primary" id="btn-verify" data-demi="btn-verify">Create account</button></form><p class="signin-links"><a href="#/office" data-demi="link-office">Open the Office</a><a href="#" data-sec="signup-cancel">Start over</a></p>');
+ card('Create an account','<p>Your account is the admin of a new workspace.</p>'+err(e)+'<form id="signup-form" data-demi="signup-form">'+field('signup-name','Name','text','','name')+field('signup-email','Work email','email','','email')+(MODE==='passkey'?'':field('signup-password','Password (8 or more characters)','password','','new-password'))+'<button class="btn primary" id="btn-signup" data-demi="btn-signup">Continue</button></form><p class="signin-links"><a href="#/">I already have an account</a></p>')}
+function forgotPage(){var e=E;E='';card('Reset your password','<p>We\'ll email you a link to choose a new password.</p>'+note()+err(e)+'<form id="forgot-form" data-demi="forgot-form">'+field('forgot-email','Email','email','','username')+'<button class="btn primary" id="btn-forgot" data-demi="btn-forgot">Email me a link</button></form><p class="signin-links"><a href="#/">Back to sign in</a><a href="#/office" data-demi="link-office">Open the Office</a></p>')}
+function resetPage(t){var v=untok(t),e=E;E='';if(!v||(v.type!=='reset'&&v.type!=='unlock'))return card('Link expired','<p>This link has already been used or has expired.</p><p class="signin-links"><a href="#/forgot">Send a new link</a></p>');
+ card('Choose a new password','<p>For '+esc(v.email)+'.</p>'+err(e)+'<form id="reset-form" data-demi="reset-form" data-token="'+esc(t)+'">'+field('reset-password','New password (8 or more characters)','password','','new-password')+'<button class="btn primary" id="btn-reset-password" data-demi="btn-reset-password">Save password</button></form>')}
+function joinPage(t){var v=untok(t),e=E;E='';if(!v||v.type!=='invite')return card('Invite expired','<p>This invite has already been used or has expired. Ask for a new one.</p>');
+ card('Join the workspace','<p>'+esc(v.from)+' invited '+esc(v.email)+' as '+esc(v.role)+'.</p>'+err(e)+'<form id="join-form" data-demi="join-form" data-token="'+esc(t)+'">'+field('join-name','Your name','text','','name')+(MODE==='passkey'?'':field('join-password','Password (8 or more characters)','password','','new-password'))+'<button class="btn primary" id="btn-join" data-demi="btn-join">Join</button></form>')}
+function idpPage(){var e=E;E='';document.title='Arcade ID';root.innerHTML='<div class="idp"><div class="idp-card" id="idp-card"><div class="idp-brand">◆ Arcade ID</div><h2>Sign in to continue to SaaS Arcade</h2>'+err(e)+'<form id="idp-form" data-demi="idp-form">'+field('idp-email','Work email','email','','username')+field('idp-password','Password','password','','current-password')+'<button class="btn primary" id="btn-idp" data-demi="btn-idp">Sign in</button></form><p class="signin-hint">Built-in people use the password <b>arcade</b>.</p></div></div>';var f=root.querySelector('input');if(f)f.focus()}
+function invitePage(){var e=E;E='';var a=current();document.title='Invite | SaaS arcade';
+ root.innerHTML='<div class="app" id="app-invite"><header class="topbar"><a class="btn" id="btn-back" data-demi="btn-back" href="#/">← Arcade</a><span class="appname">Invite a teammate</span><span class="spacer"></span></header><main class="main" style="grid-column:1/-1"><div class="panel" style="max-width:420px">'+note()+err(e)+(a.role!=='Admin'?'<p>Only admins can invite people. You are '+esc(a.role)+'.</p>':'<form id="invite-form" data-demi="invite-form" class="stack">'+field('invite-email','Email','email','','off')+'<label for="invite-role">Role<select id="invite-role" data-demi="invite-role" name="role"><option>Staff</option><option>Contractor</option><option>Admin</option></select></label><button class="btn primary" id="btn-invite" data-demi="btn-invite">Send invite</button></form>')+'</div></main></div>'}
+function stepPage(){var s=stepped,e=E;E='';card('Confirm it\'s you','<p>To '+esc(s.label)+', enter a new code. '+(s.via==='totp'?'Use your authenticator app.':'We sent one to your '+(s.via==='sms'?'phone':'email')+'.')+'</p>'+err(e)+'<form id="step-form" data-demi="step-form">'+field('step-code','Code','text','','one-time-code')+'<button class="btn primary" id="btn-step" data-demi="btn-step">Confirm</button></form><p class="signin-links"><a href="#/office" data-demi="link-office">Open the Office</a><a href="#" data-sec="step-cancel" data-demi="link-cancel">Cancel</a></p>')}
+
+/* gate */
+core.A.ext.gates.push(function(r){if(!ACTIVE)return false;
+ if(r.app==='office')return false;
+ if(stepped&&!stepped.ok&&r.app===stepped.app)return stepPage(),true;
+ var a=current();
+ if(a&&IDLE){var s=get(K.sess,null);if(!s||Date.now()-s.last>IDLE){signOut('You were signed out after '+(IDLE>=60000?IDLE/60000+' minutes':IDLE/1000+' seconds')+' without activity.');return true}}
+ if(r.app==='idp'){if(a&&MODE!=='sso')return false;idpPage();return true}
+ if(r.app==='signup'){signupPage();return true}
+ if(r.app==='forgot'){forgotPage();return true}
+ if(r.app==='reset'){resetPage(r.screen);return true}
+ if(r.app==='join'){joinPage(r.screen);return true}
+ if(!a){signinPage();return true}
+ if(r.app==='invite'){invitePage();return true}
+ return false});
+function touch(){if(!ACTIVE||!IDLE||!current())return;var s=get(K.sess,null);if(s){if(Date.now()-s.last>IDLE){signOut('You were signed out after '+(IDLE>=60000?IDLE/60000+' minutes':IDLE/1000+' seconds')+' without activity.');return}s.last=Date.now();put(K.sess,s)}}
+['click','keydown'].forEach(function(t){document.addEventListener(t,touch,true)});
+if(IDLE)setInterval(function(){if(!current())return;var s=get(K.sess,null);if(s&&Date.now()-s.last>IDLE)signOut('You were signed out after '+(IDLE>=60000?IDLE/60000+' minutes':IDLE/1000+' seconds')+' without activity.')},1000);
+setInterval(function(){var p=sget(K.pend);if(p&&p.step==='push'&&!current()){var it=O().item(p.n);if(it&&it.status!=='pending')core.render()}},800);
+
+core.A.ext.bar.push(function(){if(!ACTIVE&&!Q.role)return'';var a=current();return(ACTIVE&&a&&a.role==='Admin'?'<a class="btn" id="btn-invite-open" data-demi="btn-invite-open" href="#/invite">Invite</a>':'')+(ACTIVE&&!on('signin')?'<button class="btn" id="btn-signout" data-demi="btn-signout" data-sec="signout">Sign out</button>':'')+'<span class="role-tag" id="role-tag" data-demi="role-tag">'+esc(role())+'</span>'});
+core.A.ext.lobbyBar.push(function(){return ACTIVE&&!on('signin')&&current()?'<button class="btn-coin" id="btn-signout" data-demi="btn-signout" data-sec="signout">Sign out</button>':''});
+
+/* roles and step-up */
+var LABEL={create:'add records',update:'change records',delete:'delete records',reset:'reset demo data','reset-all':'reset every app'};
+core.A.ext.guards.push(function(act,c){var r=role();if(ROLES[r]&&ROLES[r].indexOf(act)>-1){core.toast('Your role ('+r+') can\'t '+LABEL[act]+'.');return true}
+ if(on('stepup')&&ACTIVE&&(act==='delete'||act==='reset'||act==='reset-all')){var now=Date.now();if(stepped&&stepped.ok&&stepped.act===act&&now-stepped.ok<60000)return false;
+  var a=current(),via=MODE==='3'?'totp':MODE==='4'?'sms':'mail';stepped={act:act,label:LABEL[act],via:via,app:c.a?c.a.id:undefined,back:location.hash};
+  if(via!=='totp')stepped.code=O().sendCode(a.email,via,'SaaS Arcade',LABEL[act]);core.render();return true}
+ return false});
+
+/* actions */
+root.addEventListener('click',function(ev){var el=ev.target.closest('[data-sec]');if(!el)return;ev.preventDefault();var a=el.getAttribute('data-sec');
+ if(a==='signout')return signOut();
+ if(a==='cancel'){sput(K.pend,null);return core.render()}
+ if(a==='resend'){var p=sget(K.pend);p.code=O().sendCode(p.email,p.via,'SaaS Arcade','sign in');sput(K.pend,p);msg='We sent a new code.';return core.render()}
+ if(a==='newpic'){sput('arcade:'+TP+'captcha',null);if(on('test'))sput('arcade:'+TP+'captcha',{text:'K7XQ2'});return core.render()}
+ if(a==='signup-cancel'){sput('arcade:'+TP+'signup',null);return core.render()}
+ if(a==='step-cancel'){var b=stepped.back;stepped=null;location.hash=b;return core.render()}
+ if(a==='passkey')return passkeySignIn()});
+root.addEventListener('submit',function(ev){var f=ev.target,id=f.id,v=function(n){var el=f.querySelector('[name="'+n+'"]');return el?el.value.trim():''};
+ if(['auth-form','code-form','totp-form','signup-form','verify-form','forgot-form','reset-form','join-form','idp-form','invite-form','step-form'].indexOf(id)<0)return;
+ ev.preventDefault();ev.stopImmediatePropagation();
+ if(id==='auth-form'||id==='idp-form'){var email=v('email').toLowerCase(),pw=f.querySelector('[name=password]').value,acc=account(email);sput('arcade:'+TP+'last-email',email);
+  if(!/^[^@\s]+@[^@\s]+$/.test(email)){E='Enter your email.';return core.render()}
+  if(locked(email)){E='This account is locked after too many tries. Check your email for an unlock link.';return core.render()}
+  if(MODE==='5'&&v('captcha').toUpperCase()!==captcha()){sput('arcade:'+TP+'captcha',null);E='The characters didn\'t match. Try the new picture.';return core.render()}
+  if(!acc||acc.password!==pw){E=(acc?'That password isn\'t right.':'We don\'t know that email. Create an account first.')+(acc?miss(email):'');return core.render()}
+  if(MODE==='5')sput('arcade:'+TP+'captcha',null);
+  return id==='idp-form'?signIn(acc):second(acc)}
+ if(id==='code-form'){var p=sget(K.pend);if(v('code')!==p.code){E='That code isn\'t right.'+miss(p.email);if(locked(p.email))sput(K.pend,null);return core.render()}return signIn(account(p.email))}
+ if(id==='totp-form'){var q=sget(K.pend),acc2=account(q.email);if(!O().totpOk(O().person(q.email)||{email:q.email},v('totp'))){E='That code isn\'t right.'+miss(q.email);if(locked(q.email))sput(K.pend,null);return core.render()}return signIn(acc2)}
+ if(id==='signup-form'){var em=v('email').toLowerCase(),nm=v('name'),pw2=f.querySelector('[name=password]');pw2=pw2?pw2.value:'';
+  if(!nm){E='Enter your name.';return core.render()}if(!/^[^@\s]+@[^@\s]+$/.test(em)){E='Enter a work email.';return core.render()}
+  if(account(em)){E='That email already has an account. Sign in instead.';return core.render()}
+  if(MODE!=='passkey'&&pw2.length<8){E='Use 8 or more characters for your password.';return core.render()}
+  O().addPerson({name:nm,email:em,role:'Admin'});setMe(em);
+  var code=O().sendCode(em,'mail','SaaS Arcade','finish creating your account');sput('arcade:'+TP+'signup',{email:em,name:nm,password:pw2,code:code});return core.render()}
+ if(id==='verify-form'){var s=sget('arcade:'+TP+'signup');if(v('code')!==s.code){E='That code isn\'t right.';return core.render()}
+  var na={email:s.email,name:s.name,password:s.password,role:'Admin'};sput('arcade:'+TP+'signup',null);
+  if(MODE==='passkey')return passkeyCreate(na);saveAccount(na);return signIn(na)}
+ if(id==='forgot-form'){var fe=v('email').toLowerCase();if(account(fe)){var t=token();tok(t,{type:'reset',email:fe});O().send({kind:'mail',to:fe,from:'SaaS Arcade <no-reply@example.com>',subject:'Reset your password',body:'Someone asked to reset the password for '+fe+'.\n\nIf it was you, use the link below. It works once.',link:'#/reset/'+t,linkText:'Choose a new password'});setMe(fe)}
+  msg='If that email has an account, we sent a link to it. Check the Office.';return core.render()}
+ if(id==='reset-form'){var tk=f.getAttribute('data-token'),tv=untok(tk),np=f.querySelector('[name=password]').value;if(np.length<8){E='Use 8 or more characters.';return core.render()}
+  var ra=account(tv.email);ra.password=np;delete ra.builtin;saveAccount(ra);burn(tk);var l=get(K.lock,{});delete l[tv.email];put(K.lock,l);msg='Your password is saved. Sign in with it now.';sput(K.pend,null);return go('#/')}
+ if(id==='join-form'){var jt=f.getAttribute('data-token'),jv=untok(jt),jp=f.querySelector('[name=password]');jp=jp?jp.value:'';if(!v('name')){E='Enter your name.';return core.render()}if(MODE!=='passkey'&&jp.length<8){E='Use 8 or more characters.';return core.render()}
+  var ja={email:jv.email,name:v('name'),password:jp,role:jv.role};burn(jt);if(MODE==='passkey')return passkeyCreate(ja);saveAccount(ja);return signIn(ja)}
+ if(id==='invite-form'){var ie=v('email').toLowerCase(),ir=f.querySelector('[name=role]').value,me=current();if(!/^[^@\s]+@[^@\s]+$/.test(ie)){E='Enter an email.';return core.render()}
+  var it=token();tok(it,{type:'invite',email:ie,role:ir,from:me.name});O().addPerson({name:ie,email:ie,role:ir});
+  O().send({kind:'mail',to:ie,from:me.name+' via SaaS Arcade <no-reply@example.com>',subject:me.name+' invited you to SaaS Arcade',body:me.name+' invited you to join their workspace as '+ir+'.',link:'#/join/'+it,linkText:'Accept the invite'});
+  msg='Invite sent to '+ie+'. It\'s in their Office mail.';return core.render()}
+ if(id==='step-form'){var ok=stepped.via==='totp'?O().totpOk(O().person(current().email),v('code')):v('code')===stepped.code;if(!ok){E='That code isn\'t right.';return core.render()}
+  var act=stepped.act,back=stepped.back;stepped={act:act,ok:Date.now()};location.hash=back;core.render();core.toast('Confirmed. Do it again to finish.')}
+},true);
+
+/* passkeys */
+function b64(buf){return btoa(String.fromCharCode.apply(null,new Uint8Array(buf))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
+function rand(n){var a=new Uint8Array(n);crypto.getRandomValues(a);return a}
+function passkeyCreate(a){if(!window.PublicKeyCredential){E='This browser can\'t make passkeys.';return core.render()}
+ navigator.credentials.create({publicKey:{rp:{name:'SaaS Arcade',id:location.hostname},user:{id:rand(16),name:a.email,displayName:a.name},challenge:rand(32),pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],authenticatorSelection:{residentKey:'preferred',userVerification:'preferred'},timeout:60000}})
+ .then(function(c){var k=get(K.keys,{});k[c.id]=a.email;put(K.keys,k);saveAccount(a);signIn(a)})
+ .catch(function(){E='The passkey wasn\'t created. Try again.';core.render()})}
+function passkeySignIn(){if(!window.PublicKeyCredential){E='This browser can\'t use passkeys.';return core.render()}
+ var k=get(K.keys,{});navigator.credentials.get({publicKey:{challenge:rand(32),rpId:location.hostname,allowCredentials:Object.keys(k).map(function(id){return{type:'public-key',id:Uint8Array.from(atob(id.replace(/-/g,'+').replace(/_/g,'/')+'==='.slice((id.length+3)%4)),function(c){return c.charCodeAt(0)})}}),userVerification:'preferred',timeout:60000}})
+ .then(function(c){var e=k[c.id]||k[b64(c.rawId)];if(!e){E='That passkey isn\'t for this app.';return core.render()}signIn(account(e))})
+ .catch(function(){E='No passkey was used. Create an account first if you don\'t have one.';core.render()})}
+
+core.security={mode:MODE,levels:LEVELS,current:current,role:role};
+});
