@@ -227,3 +227,7 @@ original site in `test/fixtures/v1`, checks every hook, and checks each setting 
   shape from a column). Shapes are listed in `SHAPES` in `arcade.js`.
 - Brand names and logos are generic on purpose. Keep them that way.
 - Lobby cards for apps with a visual panel show a small photo icon at bottom left, same height as the PLAY pill (24px, 5:4 rounded square).
+
+---
+
+<p align="center">Made by <a href="https://www.jeremyconescu.com">Jeremy Conescu</a></p>
