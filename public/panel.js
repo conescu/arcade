@@ -14,7 +14,7 @@ function field(f){var k=f[0],id='set-'+k,v=val(k);
  return'<label for="'+id+'">'+esc(f[1])+'<input id="'+id+'" data-demi="'+id+'" name="'+k+'" type="'+(f[2]==='number'?'number':'text')+'" value="'+esc(v)+'"></label>'}
 function query(form){var out=[];G.forEach(function(g){g[1].forEach(function(f){var el=form.elements[f[0]];if(!el)return;var v=f[2]==='check'?(el.checked?'1':''):el.value.trim();if(v&&!(f[0]==='v'&&v==='1')&&!(f[0]==='tenant'&&v==='1')&&!(f[0]==='security'&&v==='0'))out.push(f[0]+'='+encodeURIComponent(v))})});return out.join('&')}
 function link(form){var q=query(form);return location.origin+location.pathname+(q?'?'+q:'')+'#/'}
-function page(note){document.title='Settings | SaaS arcade';
+function page(note){document.title='Settings | SaaS Arcade';
  root.innerHTML='<div class="app" id="app-panel" style="--accent:#111827"><header class="topbar"><a class="btn" id="btn-back" data-demi="btn-back" href="#/">← Arcade</a><span class="appname">Settings</span><span class="spacer"></span></header><main class="main" style="grid-column:1/-1"><form id="panel-form" data-demi="panel-form" class="panel-grid">'+
  G.map(function(g){return'<section class="panel stack"><h3>'+esc(g[0])+'</h3>'+g[1].map(field).join('')+'</section>'}).join('')+
  '</form><div class="panel panel-go"><p class="mono small" id="panel-link" data-demi="panel-link"></p><div class="panel-btns"><button class="btn" type="button" data-panel="copy" id="btn-panel-copy" data-demi="btn-panel-copy">Copy link</button><button class="btn primary" type="button" data-panel="open" id="btn-panel-open" data-demi="btn-panel-open">Open with these settings</button></div></div>'+

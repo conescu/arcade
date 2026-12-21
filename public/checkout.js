@@ -12,7 +12,7 @@ function item(r){var a=core.byId[r.screen];if(r.screen==='shop'){var p=core.rows
 
 function page(r,err){var it=item(r);if(!it){location.replace('#/');return}
  var qty=state.qty||1,total=Math.round(it.price*qty*100)/100,me=core.office?core.office.me():{name:'',email:''},f=state.form||{};
- document.title='Checkout | SaaS arcade';
+ document.title='Checkout | SaaS Arcade';
  root.innerHTML='<div class="checkout" id="checkout" style="--accent:'+it.app.color+'"><div class="co-in"><a class="btn" id="btn-co-back" data-demi="btn-co-back" href="'+it.back+'">← Back to '+esc(it.app.name)+'</a>'+
  '<div class="co-grid"><section class="co-sum panel" id="co-summary"><h2>'+esc(it.app.name)+'</h2><div class="co-line"><span id="co-item">'+esc(it.name)+'</span><b>'+money(it.price)+'</b></div>'+
  (it.custom?'<label for="co-amount">Amount<input id="co-amount" data-demi="co-amount" type="number" min="1" step="1" value="'+it.price+'"></label>':'<label for="co-qty">Quantity<select id="co-qty" data-demi="co-qty">'+[1,2,3,4,5].map(function(n){return'<option'+(n===qty?' selected':'')+'>'+n+'</option>'}).join('')+'</select></label>')+
@@ -23,7 +23,7 @@ function page(r,err){var it=item(r);if(!it){location.replace('#/');return}
  '<details class="co-wallet" id="co-wallet"><summary data-demi="co-wallet">Fill from Wallet</summary><div>'+[['4242 4242 4242 4242','Succeeds'],['4000 0000 0000 0002','Declined'],['4000 0000 0000 9995','Not enough money'],['4000 0025 0000 3155','Bank check']].map(function(c,i){return'<button type="button" class="btn" data-co="fill" data-card="'+c[0]+'" data-demi="co-fill-'+i+'">'+c[0].slice(-4)+' · '+c[1]+'</button>'}).join('')+'</div></details>'+
  '<button class="btn primary co-btn" id="btn-pay" data-demi="btn-pay" type="submit">Pay '+money(total)+'</button></form></div></div></div>'}
 function f2(id,label,type,val,ac,ph){return'<label for="'+id+'">'+label+'<input id="'+id+'" data-demi="'+id+'" name="'+id.slice(3)+'" type="'+type+'" value="'+esc(val||'')+'" autocomplete="'+ac+'"'+(ph?' placeholder="'+ph+'"':'')+'></label>'}
-function done(r,rec,it){document.title='Paid | SaaS arcade';
+function done(r,rec,it){document.title='Paid | SaaS Arcade';
  root.innerHTML='<div class="checkout" id="checkout" style="--accent:'+it.app.color+'"><div class="co-in"><section class="panel co-done" id="co-done" data-demi="co-done"><div class="co-check">✓</div><h2>Payment received</h2><p>'+esc(it.name)+' · <b id="co-paid">'+money(rec.total||rec.amount)+'</b></p><p class="muted">'+(r.screen==='shop'?'Order <b id="co-ref">'+esc(rec.no)+'</b>':'Transaction <b id="co-ref">'+esc(rec.id)+'</b>')+'. A receipt is in your Office mail.</p><p><a class="btn primary" id="btn-co-view" data-demi="btn-co-view" href="'+(r.screen==='shop'?'#/shop/orders':'#/pay/transactions')+'">View '+(r.screen==='shop'?'orders':'transactions')+'</a> <a class="btn" href="'+it.back+'">Back</a></p></section></div></div>'}
 function bank(){var d=document.createElement('div');d.id='co-3ds';d.className='tour-scrim';d.innerHTML='<div class="tour-box co-3ds" role="dialog" aria-modal="true" aria-labelledby="co-3ds-title" data-demi="co-3ds"><small>Your bank</small><h3 id="co-3ds-title">Confirm this payment</h3><p>Your bank wants to check it\'s really you. This is a test bank: choose what happens.</p><div><button class="btn" data-co="3ds-fail" id="btn-3ds-fail" data-demi="btn-3ds-fail">Fail</button><button class="btn primary" data-co="3ds-ok" id="btn-3ds-ok" data-demi="btn-3ds-ok">Complete</button></div></div>';document.body.appendChild(d)}
 

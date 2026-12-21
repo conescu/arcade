@@ -81,7 +81,7 @@ var CLEAR={mail:['mail'],phone:['sms','push'],calendar:['event'],files:['file']}
 function tool(i){return i.kind==='mail'?'mail':i.kind==='event'?'calendar':'phone'}
 
 /* screens */
-function shell(p,t,main){document.title='Office | SaaS arcade';
+function shell(p,t,main){document.title='Office | SaaS Arcade';
  var nav=TOOLS.map(function(x){var n=x[0]==='mail'?mine(p,['mail']).filter(function(i){return!i.read}).length:x[0]==='phone'?mine(p,['sms','push']).filter(function(i){return!i.read}).length:0;
   return'<a id="nav-office-'+x[0]+'" data-demi="nav-office-'+x[0]+'" href="#/office/'+p.key+'/'+x[0]+'" class="'+(t===x[0]?'on':'')+'">'+x[1]+(n?' <span class="badge">'+n+'</span>':'')+'</a>'}).join('');
  var who='<select id="office-person" data-demi="office-person" aria-label="Whose office">'+PEOPLE.map(function(x){return'<option value="'+x.key+'"'+(x.key===p.key?' selected':'')+'>'+esc(x.name)+' ('+esc(x.role)+')</option>'}).join('')+'</select>';

@@ -1,7 +1,7 @@
 {
   "name": "saas-arcade",
   "version": "2.0.0",
-  "description": "22 pretend SaaS apps with fake data, for testing demo, QA and recording tools.",
+  "description": "Automation playground for agents. Break realistic SaaS apps on purpose, publish releases on cue, count every write in server mode, and prove your automation before it touches a real customer. Comes with a pretend office: email, a phone and a wallet.",
   "license": "MIT",
   "private": true,
   "main": "server.js",

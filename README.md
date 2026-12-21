@@ -1,7 +1,8 @@
 <p align="center"><img src="docs/banner.png" alt="SaaS Arcade: Automation playground for agents" width="100%"></p>
 
-<p align="center"><b>22 realistic SaaS apps full of fake data, plus a pretend office with email, a phone and a wallet.<br>
-Break them on purpose, publish releases on cue, and prove your automation before it touches a real customer.</b></p>
+<h1 align="center">SaaS Arcade</h1>
+<p align="center"><b>Automation playground for agents</b></p>
+<p align="center">Break realistic SaaS apps on purpose, publish releases on cue, count every write in server mode, and prove your automation before it touches a real customer.<br>Comes with a pretend office: email, a phone and a wallet.</p>
 
 <p align="center">
   <a href="https://arcade.demiguide.com"><b>Play it live</b></a> ·
@@ -11,13 +12,13 @@ Break them on purpose, publish releases on cue, and prove your automation before
   <a href="LICENSE">MIT license</a>
 </p>
 
-<p align="center"><img src="docs/lobby.png" alt="The lobby: 22 SaaS apps" width="90%"></p>
+<p align="center"><img src="docs/lobby.png" alt="The lobby, full of SaaS apps" width="90%"></p>
 
 ## What's inside
 
 | Part | What you get |
 |---|---|
-| **22 SaaS apps** | CRM, HR, help desk, store, books, payments, project boards and more. Tables, boards, side panels, a visual editor. Seeded fake data that resets with one button. |
+| **SaaS apps** | CRM, HR, help desk, store, books, payments, project boards and more. Tables, boards, side panels, a visual editor. Seeded fake data that resets with one button. |
 | **The Office** | Mail, a phone with texts, a working authenticator app and sign-in approvals, a wallet of test cards, a calendar and files. Apps send real-looking receipts, codes and invites here. |
 | **Checkout** | Buy from Shop Stand or take a payment in Pay Gateway with test cards that succeed, decline, run out of money or ask the bank to check. No real money moves. |
 | **Accounts and security** | Sign-up, password reset, invites, roles, lockout, timeouts, email and text codes, authenticator, push approval, single sign-on and passkeys, in five security levels. |
