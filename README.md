@@ -66,6 +66,7 @@ With no settings, every app screen is exactly the original. Only the lobby has c
 | `toasts=0` | No pop-up messages. With messages on, each one disappears after about 2 seconds and its text is removed from the page. |
 | `tenant=3` | A different customer: different starting data, saved separately in the browser. `tenant=1` is the default data. |
 | `server=1` | Sends every create, update, delete, reset, sign-in and sign-out to the server that served the page. `server=http://localhost:8787` sends to another one. |
+| `shared=1` | With `server=1`: separate browsers share the same records, Office and accounts. See [Shared state](#shared-state). |
 | `signin=1` | A sign-in page before any app. Any email; the password is `arcade`. Sign out is in the top bar. |
 
 ![Sign-in page](docs/arcade-signin.png)
@@ -163,6 +164,18 @@ Add release 4 by adding `4:{...}` to `releases.js`. Releases build on each other
 - Settings in the address still win: `/latest/?v=1` is release 1.
 - After adding a release to `releases.js`, run `node tools/paths.js` to write its `/r/N/` page.
 
+## Shared state
+`shared=1` (with `server=1`) keeps the apps, the Office and the accounts on the server instead of in one
+browser, so separate browsers, a person and an agent, or several agents see the same records and the same
+inbox. Changes reach the other browsers within about two seconds. Each `tenant` has its own shared copy.
+
+- Signing in stays per browser, so two people can be signed in as different users.
+- Joining replaces that browser's own saved copy with the shared one. Leave `shared=1` off to go back.
+- The last save wins: two people editing the same list at the same moment can overwrite each other.
+- The server keeps everything in memory and forgets it when it stops.
+- `GET /api/store?tenant=N&since=V` lists changes, `POST /api/store?tenant=N` with `{set: [{k, v}]}` saves
+  them (`v: null` removes), and `DELETE /api/store?tenant=N` clears a customer's shared copy.
+
 ## Server
 `npm start` (or `docker build -t arcade . && docker run -p 8787:8787 arcade`), then open
 http://localhost:8787/?server=1. It holds events in memory and forgets them when it stops.
@@ -191,6 +204,7 @@ original site in `test/fixtures/v1`, checks every hook, and checks each setting 
 - `checkout.js` test checkout for Shop Stand and Pay Gateway.
 - `panel.js`    the settings page.
 - `suite.js`    The Office row of tiles in the lobby.
+- `sync.js`     shared state between browsers (`shared=1`).
 - `avatars.js`  puts a random avatar from `public/avatars/` in the lobby headline (`tools/avatars.js` draws them).
 - `annoy.js`    cookie banner, tour, slow screens, failing saves, iframe, shadow DOM, form extras, sensitive data.
 - `server.js`   optional server: serves the site and counts events.
@@ -227,6 +241,14 @@ original site in `test/fixtures/v1`, checks every hook, and checks each setting 
   shape from a column). Shapes are listed in `SHAPES` in `arcade.js`.
 - Brand names and logos are generic on purpose. Keep them that way.
 - Lobby cards for apps with a visual panel show a small photo icon at bottom left, same height as the PLAY pill (24px, 5:4 rounded square).
+
+## Ideas for contributors
+Arcade is free and runs without paid services. Features that need a paid account or an always-on server
+are welcome on your own branch or fork:
+
+- Real Stripe test mode: a checkout that calls Stripe's test API with your own test key.
+- A real inbox: an email address that outside services can send to, delivered into the Office.
+- Hosted shared state, so `shared=1` works without running your own server.
 
 ---
 

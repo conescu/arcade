@@ -460,6 +460,36 @@ async function check(name, fn) {
     await p.close();
   });
 
+  await check('shared=1: two separate browsers share records and the Office; sign-in stays per browser', async () => {
+    const ctxA = await browser.newContext(); const ctxB = await browser.newContext();
+    const a = await page(ctxA); const b = await page(ctxB);
+    const U = `${NEW}/?server=1&shared=1&tenant=9&office=1&test=1`;
+    await open(a, `${U}#/crm/deals`); await open(b, `${U}#/crm/deals`);
+    await a.waitForSelector('html[data-arcade-shared="1"]'); await b.waitForSelector('html[data-arcade-shared="1"]');
+    await open(a, `${U}#/crm/deals/new`);
+    await a.fill('#f-deal', 'Shared Deal 42');
+    await a.click('#btn-save');
+    await b.waitForFunction(() => document.body.textContent.includes('Shared Deal 42'), null, { timeout: 10000 });
+    await open(b, `${U}#/shop/orders/new`);
+    await b.fill('#f-no', 'ORD-777');
+    await b.click('#btn-save');
+    await open(a, `${U}#/office/alex/mail`);
+    await a.waitForFunction(() => document.body.textContent.includes('ORD-777'), null, { timeout: 10000 });
+    await open(a, `${U}#/`);
+    await a.click('#btn-reset-all');
+    await open(b, `${U}#/crm/deals`);
+    await b.waitForFunction(() => !document.body.textContent.includes('Shared Deal 42'), null, { timeout: 10000 });
+    const c = await page(await browser.newContext());
+    await open(c, `${NEW}/?tenant=9#/crm/deals`);
+    assert.doesNotMatch(await c.textContent('body'), /Shared Deal 42/);
+    const st = await (await fetch(`${NEW}/api/store?tenant=9`)).json();
+    assert.ok(st.ver > 0);
+    assert.ok(!st.changes.some((x) => /signed-in|session/.test(x.k)));
+    assert.equal((await fetch(`${NEW}/api/store?tenant=9`, { method: 'POST', body: '{"set":[{"k":5}]}' })).status, 400);
+    await fetch(`${NEW}/api/store?tenant=9`, { method: 'DELETE' });
+    await ctxA.close(); await ctxB.close(); await c.context().close();
+  });
+
   await check('settings panel and play', async () => {
     const p = await page();
     await open(p, `${NEW}/?panel=1#/`);

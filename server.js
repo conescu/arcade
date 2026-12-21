@@ -12,6 +12,8 @@ function createArcade() {
   let events = [];
   let mail = [];
   let mailSeq = 0;
+  const stores = new Map();
+  const store = (t) => stores.get(t) || stores.set(t, { ver: 0, keys: new Map() }).get(t);
   const blank = () => Object.fromEntries(ACTIONS.map((a) => [a, 0]));
 
   function counts(filter) {
@@ -85,6 +87,28 @@ function createArcade() {
       return json(res, 200, { ok: true, cleared: before - events.length });
     }
     if (route === '/api/counts' && req.method === 'GET') return json(res, 200, counts(filter));
+    if (route === '/api/store' && req.method === 'GET') {
+      const st = store(Number(url.searchParams.get('tenant')) || 1);
+      const since = Number(url.searchParams.get('since')) || 0;
+      const changes = [];
+      for (const [k, e] of st.keys) if (e.ver > since) changes.push({ k, v: e.v, by: e.by });
+      return json(res, 200, { ver: st.ver, changes });
+    }
+    if (route === '/api/store' && req.method === 'POST') {
+      let b;
+      try { b = JSON.parse(await readBody(req)); } catch { return json(res, 400, { error: 'Send JSON: {set: [{k, v}], by}. v null removes the key.' }); }
+      const set = Array.isArray(b && b.set) ? b.set : [];
+      if (!set.length || set.some((x) => !x || typeof x.k !== 'string' || !x.k || x.k.length > 200 || (x.v !== null && typeof x.v !== 'string'))) return json(res, 400, { error: 'set must list {k, v} with string keys and string or null values.' });
+      const st = store(Number(url.searchParams.get('tenant')) || 1);
+      for (const x of set) { st.ver += 1; st.keys.set(x.k, { v: x.v, ver: st.ver, by: String(b.by || '').slice(0, 40) }); }
+      if (st.keys.size > 2000) return json(res, 413, { error: 'Too many keys for one customer.' });
+      return json(res, 200, { ok: true, ver: st.ver });
+    }
+    if (route === '/api/store' && req.method === 'DELETE') {
+      const t = url.searchParams.get('tenant');
+      if (t) stores.delete(Number(t) || 1); else stores.clear();
+      return json(res, 200, { ok: true });
+    }
     if (route === '/api/mail' && req.method === 'POST') {
       let m;
       try { m = JSON.parse(await readBody(req)); } catch { return json(res, 400, { error: 'Send one message as JSON: {to, from, subject, text, html}.' }); }

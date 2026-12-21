@@ -136,7 +136,7 @@ document.addEventListener('keydown',function(ev){if(ev.key==='Escape'){var c=cur
 window.addEventListener('hashchange',render);
 var H=document.documentElement;if(V>1)H.setAttribute('data-arcade-release',V);if(T>1)H.setAttribute('data-arcade-tenant',T);
 if(on('test')){H.classList.add('arcade-test');(document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve()).then(function(){H.setAttribute('data-arcade-ready','1')})}
-A.core={API:API,A:A,P:P,Q:Q,on:on,T:T,TP:TP,V:V,BASE:BASE,esc:esc,toast:toast,send:send,render:render,root:root,iso:iso,fmtDate:fmtDate,money:money,rng:rng,hash:hash,byId:byId,rows:rows,persist:persist,parse:parse,cur:cur,signedIn:signedIn,signKey:signKey,logo:logo,guard:guard,after:after};
+A.core={forget:function(){for(var k in state)delete state[k]},API:API,A:A,P:P,Q:Q,on:on,T:T,TP:TP,V:V,BASE:BASE,esc:esc,toast:toast,send:send,render:render,root:root,iso:iso,fmtDate:fmtDate,money:money,rng:rng,hash:hash,byId:byId,rows:rows,persist:persist,parse:parse,cur:cur,signedIn:signedIn,signKey:signKey,logo:logo,guard:guard,after:after};
 (window.ARCADE_EXT||[]).forEach(function(f){f(A.core)});
 norm();render();
 })();
