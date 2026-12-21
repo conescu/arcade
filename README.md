@@ -1,13 +1,62 @@
-# SaaS Arcade
+<p align="center"><img src="docs/banner.png" alt="SaaS Arcade: Automation playground for agents" width="100%"></p>
 
-22 fake SaaS apps with made-up data, for testing demo, QA and recording tools. No real data.
-Live at https://arcade.demiguide.com. A static site: open `public/index.html`, or host the `public`
-folder on any static host. An optional small server (`server.js`) counts every save.
+<p align="center"><b>22 realistic SaaS apps full of fake data, plus a pretend office with email, a phone and a wallet.<br>
+Break them on purpose, publish releases on cue, and prove your automation before it touches a real customer.</b></p>
+
+<p align="center">
+  <a href="https://arcade.demiguide.com"><b>Play it live</b></a> ·
+  <a href="#quick-start">Quick start</a> ·
+  <a href="#test-settings">Settings</a> ·
+  <a href="#server">Server</a> ·
+  <a href="LICENSE">MIT license</a>
+</p>
+
+<p align="center"><img src="docs/lobby.png" alt="The lobby: 22 SaaS apps" width="90%"></p>
+
+## What's inside
+
+| Part | What you get |
+|---|---|
+| **22 SaaS apps** | CRM, HR, help desk, store, books, payments, project boards and more. Tables, boards, side panels, a visual editor. Seeded fake data that resets with one button. |
+| **The Office** | Mail, a phone with texts, a working authenticator app and sign-in approvals, a wallet of test cards, a calendar and files. Apps send real-looking receipts, codes and invites here. |
+| **Checkout** | Buy from Shop Stand or take a payment in Pay Gateway with test cards that succeed, decline, run out of money or ask the bank to check. No real money moves. |
+| **Accounts and security** | Sign-up, password reset, invites, roles, lockout, timeouts, email and text codes, authenticator, push approval, single sign-on and passkeys, in five security levels. |
+| **Releases** | Publish release 2 or 3 and buttons move, labels change and colors shift, so you can see what breaks. Every release has its own address. |
+| **Annoyances** | Cookie banners, product tours, slow screens, failing saves, iframes, shadow DOM, date pickers, rich text and file uploads. |
+| **Server mode** | An optional tiny server that counts every save, delete and reset, and accepts email from your own tests. |
+
+Everything is off until you turn it on in the address, so the plain site stays exactly the same from one visit to the next.
+
+<p align="center">
+  <img src="docs/office-row.png" alt="The Office row in the lobby" width="49%">
+  <img src="docs/office-mail.png" alt="An order email in the Office" width="49%">
+</p>
+<p align="center">
+  <img src="docs/phone.png" alt="The authenticator app on the Office phone" width="49%">
+  <img src="docs/checkout.png" alt="A test checkout asking the bank to confirm" width="49%">
+</p>
+
+## Quick start
+
+**Use it now.** Open https://arcade.demiguide.com. Try https://arcade.demiguide.com/play/ for everything turned on.
+
+**Run your own copy.** No build step and no dependencies:
+
+```sh
+git clone https://github.com/conescu/arcade.git
+cd arcade
+npm start            # http://localhost:8787, with the server
+```
+
+Or open `public/index.html` directly, or host the `public` folder on any static host (GitHub Pages, Netlify,
+Render, Cloudflare Pages). Docker works too: `docker build -t arcade . && docker run -p 8787:8787 arcade`.
+
+**Run the checks.** `npm install playwright && npm test`.
 
 ## Test settings
 Add these to the address, before the `#`: `https://arcade.demiguide.com/?v=2&test=1#/crm`.
 They also work after the route (`#/crm?v=2`), but a link click drops them there, so prefer the first form.
-With no settings, every screen is exactly the original, except the lobby's tagline.
+With no settings, every app screen is exactly the original. Only the lobby has changed.
 
 | Setting | What it does |
 |---|---|
