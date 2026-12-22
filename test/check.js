@@ -63,7 +63,7 @@ async function check(name, fn) {
       await open(a, OLD + r);
       await open(b, NEW + r);
       const before = (await html(a)).replace(/data-demi=/g, 'data-testid=').replace(/Subline/g, 'Supporting text').replace(/(for="f-campaign">)Campaign</g, '$1Campaign name<').replace(/(<table id="tbl-creatives"><thead><tr>(?:<th[^>]*>[^<]*<\/th>)*?<th[^>]*>)Campaign</, '$1Campaign name<').replace(/<p>\d+ pretend apps full of fake data\. Play with anything, then hit reset to put it back\.<\/p>/, `<p class="lobby-sub" id="lobby-sub">Automation playground for agents</p><p>${TAGLINE}</p>`);
-      if (before !== (await html(b)).replace(/SaaS<img class="lobby-glyph"[^>]*> Arcade/, 'SaaS Arcade').replace(/<section class="lobby-office"[\s\S]*?<\/section>/, '').replace(/<button class="btn-lock"[^>]*>.*?<\/button>/g, '').replace('<div class="lobby-actions"><span data-demi="" data-demi-as="help"></span>', '').replace('</div></div><div class="grid"', '</div><div class="grid"').replace(/<span data-demi="edit-task" data-demos="edit-task" data-demi-as="help"><\/span>/, '')) diffs.push(r);
+      if (before !== (await html(b)).replace(/<h1 class="lobby-title"><span class="vh">SaaS Arcade<\/span><svg[\s\S]*?<\/svg>(<img[^>]*>)?<wbr><svg[\s\S]*?<\/svg><\/h1>/, '<h1>SaaS Arcade</h1>').replace(/<section class="lobby-office"[\s\S]*?<\/section>/, '').replace(/<button class="btn-lock[^"]*"[^>]*>.*?<\/button>/g, '').replace('<div class="lobby-actions"><span data-demi="" data-demi-as="help"></span>', '').replace('</div></div><div class="grid"', '</div><div class="grid"').replace(/<span data-demi="edit-task" data-demos="edit-task" data-demi-as="help"><\/span>/, '')) diffs.push(r);
     }
     assert.deepEqual(diffs, []);
     await a.close(); await b.close();
@@ -407,7 +407,7 @@ async function check(name, fn) {
     await open(p, `${NEW}/`);
     const img = await p.waitForSelector('.lobby h1 img.lobby-glyph');
     assert.ok(await img.evaluate((i) => i.complete && i.naturalWidth > 0));
-    assert.equal(await p.textContent('.lobby h1'), 'SaaS Arcade');
+    assert.equal((await p.textContent('.lobby h1')).trim(), 'SaaS Arcade');
     await open(p, `${NEW}/r/2/?test=1`);
     assert.equal(await p.getAttribute('.lobby-glyph', 'data-avatar'), 'alien');
     assert.ok(await p.$eval('.lobby-glyph', (i) => i.complete && i.naturalWidth > 0));

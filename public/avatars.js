@@ -3,6 +3,6 @@ var NAMES=['alien','runner','wagon','dino','rocket','robot','saucer','joystick',
  dir=(document.currentScript&&document.currentScript.src||'').replace(/[^/]*$/,'')+'avatars/',
  pick=core.on('test')?NAMES[0]:NAMES[Math.floor(Math.random()*NAMES.length)];
 core.A.ext.rendered.push(function(){var h=document.querySelector('.lobby h1');if(!h||h.querySelector('.lobby-glyph'))return;
- var t=h.firstChild;if(!t||t.nodeType!==3||t.nodeValue!=='SaaS Arcade')return;
+ var w=h.querySelector('.lobby-word');if(!w)return;
  var i=document.createElement('img');i.className='lobby-glyph';i.src=dir+pick+'.svg';i.alt='';i.setAttribute('aria-hidden','true');i.setAttribute('data-avatar',pick);
- t.nodeValue='SaaS';h.appendChild(i);h.appendChild(document.createTextNode(' Arcade'))})});
+ h.insertBefore(i,w.nextSibling)})});
