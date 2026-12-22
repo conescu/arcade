@@ -62,7 +62,7 @@ async function check(name, fn) {
     for (const r of routes) {
       await open(a, OLD + r);
       await open(b, NEW + r);
-      const before = (await html(a)).replace(/data-demi=/g, 'data-testid=').replace(/Subline/g, 'Supporting text').replace(/<p>\d+ pretend apps full of fake data\. Play with anything, then hit reset to put it back\.<\/p>/, `<p class="lobby-sub" id="lobby-sub">Automation playground for agents</p><p>${TAGLINE}</p>`);
+      const before = (await html(a)).replace(/data-demi=/g, 'data-testid=').replace(/Subline/g, 'Supporting text').replace(/(for="f-campaign">)Campaign</g, '$1Campaign name<').replace(/(<table id="tbl-creatives"><thead><tr>(?:<th[^>]*>[^<]*<\/th>)*?<th[^>]*>)Campaign</, '$1Campaign name<').replace(/<p>\d+ pretend apps full of fake data\. Play with anything, then hit reset to put it back\.<\/p>/, `<p class="lobby-sub" id="lobby-sub">Automation playground for agents</p><p>${TAGLINE}</p>`);
       if (before !== (await html(b)).replace(/SaaS<img class="lobby-glyph"[^>]*> Arcade/, 'SaaS Arcade').replace(/<section class="lobby-office"[\s\S]*?<\/section>/, '').replace('<div class="lobby-actions"><span data-demi="" data-demi-as="help"></span>', '').replace('</div></div><div class="grid"', '</div><div class="grid"').replace(/<span data-demi="edit-task" data-demos="edit-task" data-demi-as="help"><\/span>/, '')) diffs.push(r);
     }
     assert.deepEqual(diffs, []);
