@@ -63,7 +63,7 @@ async function check(name, fn) {
       await open(a, OLD + r);
       await open(b, NEW + r);
       const before = (await html(a)).replace(/data-demi=/g, 'data-testid=').replace(/<p>\d+ pretend apps full of fake data\. Play with anything, then hit reset to put it back\.<\/p>/, `<p class="lobby-sub" id="lobby-sub">Automation playground for agents</p><p>${TAGLINE}</p>`);
-      if (before !== (await html(b)).replace(/SaaS<img class="lobby-glyph"[^>]*> Arcade/, 'SaaS Arcade').replace(/<section class="lobby-office"[\s\S]*?<\/section>/, '').replace(/<div data-demi-playlist="main" data-demos="[a-z,-]+"><\/div>/, '')) diffs.push(r);
+      if (before !== (await html(b)).replace(/SaaS<img class="lobby-glyph"[^>]*> Arcade/, 'SaaS Arcade').replace(/<section class="lobby-office"[\s\S]*?<\/section>/, '').replace('<div class="lobby-actions"><span data-demi="" data-demi-as="help"></span>', '').replace('</div></div><div class="grid"', '</div><div class="grid"').replace(/<span data-demi="edit-task" data-demos="edit-task" data-demi-as="help"><\/span>/, '')) diffs.push(r);
     }
     assert.deepEqual(diffs, []);
     await a.close(); await b.close();
@@ -490,15 +490,15 @@ async function check(name, fn) {
     await ctxA.close(); await ctxB.close(); await c.context().close();
   });
 
-  await check('demo playlists sit only after the lobby headline and the Task Board Tasks heading row', async () => {
+  await check('demo help buttons: left of Reset all apps on the lobby, after the Tasks heading on Task Board', async () => {
     const p = await page();
-    const spots = () => p.$$eval('[data-demi-playlist]', (l) => l.map((x) => (x.previousElementSibling ? x.previousElementSibling.tagName + '.' + x.previousElementSibling.className : '') + '|' + x.getAttribute('data-demos')).join());
+    const spots = () => p.$$eval('[data-demi]', (l) => l.map((x) => x.parentElement.tagName + '|' + (x.nextElementSibling ? x.nextElementSibling.id : '') + '|' + x.getAttribute('data-demi') + '|' + (x.getAttribute('data-demos') || '')).join());
     await open(p, `${NEW}/`);
-    assert.equal(await spots(), 'H1.|edit-task,edit-hero-banner');
-    assert.equal(await p.textContent('.lobby h1'), 'SaaS Arcade');
+    assert.equal(await spots(), 'DIV|btn-reset-all||');
+    assert.equal(await p.$$eval('[data-demi-playlist]', (l) => l.length), 0);
     await open(p, `${NEW}/#/pm/tasks`);
-    assert.equal(await spots(), 'DIV.page-head|edit-task');
-    for (const r of ['#/crm/deals', '#/pm/projects', '#/help/tickets', '#/crm']) {
+    assert.equal(await spots(), 'H2||edit-task|edit-task');
+    for (const r of ['#/crm', '#/crm/deals', '#/pm', '#/pm/projects', '#/help/tickets']) {
       await open(p, `${NEW}/${r}`);
       assert.equal(await p.$$eval('[data-demi],[data-demi-playlist]', (l) => l.length), 0, r);
     }

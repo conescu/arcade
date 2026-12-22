@@ -201,3 +201,4 @@ label:has(.dp-input){position:relative}
 
 .lobby-office-head{display:flex;align-items:center;gap:12px;margin:44px 0 18px}.lobby-office-head .lobby-h2{margin:0}.lobby-h2 a{color:inherit;text-decoration:none}
 .btn-gear{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:8px;background:#fff;color:#12142b}.btn-gear svg{width:22px;height:22px;fill:currentColor}.btn-gear:hover{filter:brightness(.92)}
+.lobby-actions{display:flex;align-items:center;gap:10px;flex-wrap:nowrap;color:var(--arc-gold)}
