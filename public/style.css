@@ -230,3 +230,4 @@ label:has(.dp-input){position:relative}
 .lock-creds b{color:var(--arc-ink)}
 @media (max-width:700px){.app:has(.topbar #btn-signout),.app:has(.topbar .role-tag){grid-template-rows:auto auto 1fr}.topbar:has(#btn-signout),.topbar:has(.role-tag){flex-wrap:wrap;row-gap:8px;padding:8px 16px}}
 .signin-card label{display:flex;flex-direction:column;gap:6px}.signin-card form{display:flex;flex-direction:column;gap:14px}.signin-card form .btn.primary{margin-top:4px;align-self:flex-start}
+.btn-lock.is-loose{color:#fff}.lock-enf:has(input:disabled){opacity:.5}
