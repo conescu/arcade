@@ -57,7 +57,7 @@ Render, Cloudflare Pages). Docker works too: `docker build -t arcade . && docker
 ## Test settings
 Add these to the address, before the `#`: `https://arcade.demiguide.com/?v=2&test=1#/crm`.
 They also work after the route (`#/crm?v=2`), but a link click drops them there, so prefer the first form.
-With no settings, every app screen is exactly the original, except a small help button after Task Board's Tasks heading and Ad Server's Creatives fields "Subline" and "Campaign", now "Supporting text" and "Campaign name". The lobby has also changed.
+With no settings, every app screen is exactly the original, except a small help button after Task Board's Tasks heading and Ad Server's Creatives fields "Subline", "Campaign" and "Format", now "Supporting text", "Campaign name" and "Ad format". The lobby has also changed.
 
 | Setting | What it does |
 |---|---|
