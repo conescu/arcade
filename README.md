@@ -164,6 +164,16 @@ Add release 4 by adding `4:{...}` to `releases.js`. Releases build on each other
 - Settings in the address still win: `/latest/?v=1` is release 1.
 - After adding a release to `releases.js`, run `node tools/paths.js` to write its `/r/N/` page.
 
+## Arcade Security (the lock)
+
+The yellow lock at the top right of every screen opens **Arcade Security**. Pick a security option and it takes effect at once:
+
+- The home page always stays open. Each app asks you to sign in with its own name and color, and signing in lands you in the app you asked for.
+- The test sign-in is shown in the menu and on each sign-in page: `alex@example.com`, password `arcade` (or `Sample1234`). Any code is shown there too.
+- Untick **Enforce security** to keep the screens but let any entry through.
+
+The choice is remembered in this browser. `?security=` in the address wins over it, `enforce=0` turns enforcing off, and `lock=0` hides the lock.
+
 ## Shared state
 `shared=1` (with `server=1`) keeps the apps, the Office and the accounts on the server instead of in one
 browser, so separate browsers, a person and an agent, or several agents see the same records and the same

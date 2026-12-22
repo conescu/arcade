@@ -32,7 +32,7 @@ let U;
   const p2 = await p.context().newPage(); await p2.goto(U + '?security=push#/office/alex/phone'); await p2.click('#ph-tab-approvals'); await p2.click('[data-testid="btn-approve"]');
   await p.waitForSelector('#app-crm', { timeout: 5000 });
   // sso
-  p = await fresh('?security=sso'); await p.click('#btn-sso'); await p.waitForSelector('#idp-form'); await p.fill('#idp-email', 'alex@example.com'); await p.fill('#idp-password', 'arcade'); await p.click('#btn-idp'); await p.waitForSelector('#lobby-grid');
+  p = await fresh('?security=sso'); await p.click('#btn-sso'); await p.waitForSelector('#idp-form'); await p.fill('#idp-email', 'alex@example.com'); await p.fill('#idp-password', 'arcade'); await p.click('#btn-idp'); await p.waitForSelector('#app-crm');
   // signup + forgot + invite + lockout + stepup
   p = await fresh('?security=1&lockout=3&stepup=1', '#/signup'); await p.fill('#signup-name', 'Pat Lee'); await p.fill('#signup-email', 'pat@acme.test'); await p.fill('#signup-password', 'longpassword'); await p.click('#btn-signup');
   await p.fill('#signup-code', await code(p)); await p.click('#btn-verify'); await p.waitForSelector('#lobby-grid');
@@ -40,6 +40,7 @@ let U;
   const link = await p.evaluate(() => window.ARCADE.core.office.load().items.filter(i => i.to === 'sam@acme.test').pop().link);
   await p.goto(U + '?security=1&stepup=1#/crm/contacts/2'); await p.waitForSelector('#btn-delete'); await p.click('#btn-delete'); await p.waitForSelector('#step-form'); await p.fill('#step-code', await code(p)); await p.click('#btn-step'); await p.waitForSelector('#btn-delete'); await p.click('#btn-delete'); await p.click('#btn-delete'); assert.equal(await p.textContent('#toast'), 'Deleted');
   await p.click('#btn-signout'); await p.waitForSelector('#auth-form');
+  await p.goto(U + '?security=1#/'); await p.waitForSelector('#lobby-grid');
   await p.goto(U + '?security=1' + link); await p.waitForSelector('#join-form'); await p.fill('#join-name', 'Sam Ray'); await p.fill('#join-password', 'longpassword'); await p.click('#btn-join'); await p.waitForSelector('#lobby-grid');
   await p.goto(U + '?security=1#/crm'); assert.equal(await p.textContent('#role-tag'), 'Contractor'); await p.click('#btn-signout'); await p.goto(U + '?security=1&lockout=3#/crm'); await p.waitForSelector('#auth-form');
   for (let i = 0; i < 3; i++) await signin(p, 'pat@acme.test', 'bad'); assert.match(await p.textContent('#signin-error'), /now locked/);
@@ -47,14 +48,15 @@ let U;
   await p.goto(U + '?security=1#/forgot'); await p.fill('#forgot-email', 'pat@acme.test'); await p.click('#btn-forgot');
   const rl = await p.evaluate(() => window.ARCADE.core.office.load().items.filter(i => i.to === 'pat@acme.test' && i.link && i.link.startsWith('#/reset')).pop().link);
   await p.goto(U + '?security=1' + rl); await p.fill('#reset-password', 'newpassword1'); await p.click('#btn-reset-password'); await p.waitForTimeout(500); assert.match(await p.textContent('#root'), /Your password is saved/);
-  await signin(p, 'pat@acme.test', 'newpassword1'); await p.waitForSelector('#lobby-grid');
+  await signin(p, 'pat@acme.test', 'newpassword1'); await p.waitForSelector('#app-crm');
+  await p.goto(U + '?security=1#/'); await p.waitForSelector('#lobby-grid');
   // timeout
   p = await fresh('?security=1&timeout=2s'); await signin(p, 'alex@example.com', 'arcade'); await p.waitForSelector('#app-crm'); await p.waitForTimeout(3500); assert.match(await p.textContent('#auth-note'), /signed out after 2 seconds/);
   // passkey
   p = await fresh('?security=passkey', '#/signup'); const cdp = await p.context().newCDPSession(p); await cdp.send('WebAuthn.enable'); await cdp.send('WebAuthn.addVirtualAuthenticator', { options: { protocol: 'ctap2', transport: 'internal', hasResidentKey: true, hasUserVerification: true, isUserVerified: true } });
   await p.fill('#signup-name', 'Kim Lo'); await p.fill('#signup-email', 'kim@acme.test'); await p.click('#btn-signup'); await p.fill('#signup-code', await code(p)); await p.click('#btn-verify'); await p.waitForSelector('#lobby-grid');
-  await p.click('#btn-signout'); await p.click('#btn-passkey'); await p.waitForSelector('#lobby-grid');
+  await p.click('#btn-signout'); await p.goto(U + '?security=passkey#/crm'); await p.click('#btn-passkey'); await p.waitForSelector('#app-crm');
   // invite only
   p = await fresh('?security=invite', '#/signup'); assert.match(await p.textContent('#auth-card'), /need an invite/);
   assert.deepEqual(errs, []); await b.close(); server.close(); console.log('security: all sign-in paths passed');
-})().catch(e => { console.log('FAILED', e.message.split('\n')[0]); process.exit(1); });
+})().catch(e => { console.log('FAILED', e.message.split('\n')[0]); console.log(e.stack.split('\n').filter(l=>l.includes('security.js')).slice(0,2).join(' | '));process.exit(1); });
