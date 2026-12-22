@@ -57,7 +57,7 @@ Render, Cloudflare Pages). Docker works too: `docker build -t arcade . && docker
 ## Test settings
 Add these to the address, before the `#`: `https://arcade.demiguide.com/?v=2&test=1#/crm`.
 They also work after the route (`#/crm?v=2`), but a link click drops them there, so prefer the first form.
-With no settings, every app screen is exactly the original. Only the lobby has changed.
+With no settings, every app screen is exactly the original, except two small help buttons: one after the lobby headline and one after Task Board's Tasks heading. The lobby has also changed.
 
 | Setting | What it does |
 |---|---|
@@ -113,7 +113,7 @@ and casey (Customer), all `@example.com`. Messages go to whoever is signed in, o
 - Creating a record sends a message in these apps: Shop Stand orders (email and text), Help Desk tickets,
   Pay Gateway transactions (approval request), People HR time off (calendar invite), Ledger Books invoices
   (email and file), File Vault signature requests, Course Hub learners and Care Records appointments (text).
-- Banners carry `data-demi="notify"` and, for codes, `data-code`. They leave the page after 6 seconds.
+- Banners carry `data-testid="notify"` and, for codes, `data-code`. They leave the page after 6 seconds.
 - The authenticator is standard TOTP (SHA-1, 6 digits, 30 seconds). The secret and `otpauth://` link are
   under "Set up on another device". With `test=1` the clock is fixed, so the code never changes.
 - With `server=1`, every message is also sent to the server as a `message` event, so

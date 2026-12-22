@@ -29,7 +29,7 @@ let U;
   await p.fill('#auth-captcha', cap); await signin(p, 'alex@example.com', 'arcade'); await p.waitForSelector('#app-crm');
   // push
   p = await fresh('?security=push'); await signin(p, 'alex@example.com', 'arcade'); await p.waitForSelector('#push-wait');
-  const p2 = await p.context().newPage(); await p2.goto(U + '?security=push#/office/alex/phone'); await p2.click('#ph-tab-approvals'); await p2.click('[data-demi="btn-approve"]');
+  const p2 = await p.context().newPage(); await p2.goto(U + '?security=push#/office/alex/phone'); await p2.click('#ph-tab-approvals'); await p2.click('[data-testid="btn-approve"]');
   await p.waitForSelector('#app-crm', { timeout: 5000 });
   // sso
   p = await fresh('?security=sso'); await p.click('#btn-sso'); await p.waitForSelector('#idp-form'); await p.fill('#idp-email', 'alex@example.com'); await p.fill('#idp-password', 'arcade'); await p.click('#btn-idp'); await p.waitForSelector('#lobby-grid');

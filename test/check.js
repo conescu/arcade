@@ -39,7 +39,7 @@ async function check(name, fn) {
 
   async function page(ctx) {
     const p = await (ctx || browser).newPage({ viewport: { width: 1280, height: 800 } });
-    await p.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
+    await p.route(/fonts\.(googleapis|gstatic)\.com|demiguide\.com\//, (r) => r.abort());
     return p;
   }
   const html = (p) => p.evaluate(() => document.getElementById('root').innerHTML);
@@ -62,23 +62,23 @@ async function check(name, fn) {
     for (const r of routes) {
       await open(a, OLD + r);
       await open(b, NEW + r);
-      const before = (await html(a)).replace(/<p>\d+ pretend apps full of fake data\. Play with anything, then hit reset to put it back\.<\/p>/, `<p class="lobby-sub" id="lobby-sub">Automation playground for agents</p><p>${TAGLINE}</p>`);
-      if (before !== (await html(b)).replace(/SaaS<img class="lobby-glyph"[^>]*> Arcade/, 'SaaS Arcade').replace(/<section class="lobby-office"[\s\S]*?<\/section>/, '')) diffs.push(r);
+      const before = (await html(a)).replace(/data-demi=/g, 'data-testid=').replace(/<p>\d+ pretend apps full of fake data\. Play with anything, then hit reset to put it back\.<\/p>/, `<p class="lobby-sub" id="lobby-sub">Automation playground for agents</p><p>${TAGLINE}</p>`);
+      if (before !== (await html(b)).replace(/SaaS<img class="lobby-glyph"[^>]*> Arcade/, 'SaaS Arcade').replace(/<section class="lobby-office"[\s\S]*?<\/section>/, '').replace(/<span data-demi(="[a-z-]*")? data-demi-as="help"><\/span>/, '')) diffs.push(r);
     }
     assert.deepEqual(diffs, []);
     await a.close(); await b.close();
   });
 
-  await check('existing data-demi hooks are all present by default', async () => {
+  await check('existing data-testid hooks are all present by default', async () => {
     const p = await page();
     await open(p, `${NEW}/`);
     const missing = [];
-    for (const a of APPS) if (!(await p.$(`[data-demi="card-${a}"]`))) missing.push(`card-${a}`);
+    for (const a of APPS) if (!(await p.$(`[data-testid="card-${a}"]`))) missing.push(`card-${a}`);
     if (!(await p.$('#btn-reset-all'))) missing.push('btn-reset-all');
     for (const a of APPS) {
       await open(p, `${NEW}/#/${a}/${appEnts[a][0]}`);
       for (const h of ['btn-back', 'btn-reset-app', 'nav-dashboard', ...appEnts[a].map((e) => `nav-${e}`), `btn-new-${appEnts[a][0]}`]) {
-        if (!(await p.$(`[data-demi="${h}"]`))) missing.push(`${a}: ${h}`);
+        if (!(await p.$(`[data-testid="${h}"]`))) missing.push(`${a}: ${h}`);
       }
     }
     assert.deepEqual(missing, []);
@@ -89,8 +89,8 @@ async function check(name, fn) {
     for (const url of [`${NEW}/?v=2#/crm/deals`, `${NEW}/#/crm/deals?v=2`]) {
       const p = await page();
       await open(p, url);
-      assert.equal((await p.textContent('[data-demi="btn-new-deals"]')).trim(), '+ Add deal');
-      await p.click('[data-demi="nav-contacts"]');
+      assert.equal((await p.textContent('[data-testid="btn-new-deals"]')).trim(), '+ Add deal');
+      await p.click('[data-testid="nav-contacts"]');
       await p.waitForSelector('#tbl-contacts');
       const heads = await p.$$eval('#tbl-contacts th', (t) => t.map((x) => x.textContent.trim()));
       assert.deepEqual(heads.slice(0, 2), ['Name', 'Email']);
@@ -98,11 +98,11 @@ async function check(name, fn) {
     }
     const p = await page();
     await open(p, `${NEW}/?v=2#/pm`);
-    assert.ok(await p.$('[data-demi="nav-todo"]'));
-    assert.equal(!!(await p.$('[data-demi="nav-tasks"]')), false);
+    assert.ok(await p.$('[data-testid="nav-todo"]'));
+    assert.equal(!!(await p.$('[data-testid="nav-tasks"]')), false);
     await open(p, `${NEW}/?v=2#/help`);
-    assert.equal(!!(await p.$('[data-demi="nav-articles"]')), false);
-    assert.ok(await p.$('[data-demi="nav-tickets"]'));
+    assert.equal(!!(await p.$('[data-testid="nav-articles"]')), false);
+    assert.ok(await p.$('[data-testid="nav-tickets"]'));
     await open(p, `${NEW}/?v=2#/hr`);
     assert.match(await p.getAttribute('#app-hr', 'style'), /#5b21b6/);
     assert.equal(await p.getAttribute('html', 'data-arcade-release'), '2');
@@ -186,17 +186,17 @@ async function check(name, fn) {
     const ctx = await browser.newContext();
     const p = await page(ctx);
     await open(p, `${NEW}/?signin=1#/crm`);
-    assert.ok(await p.$('[data-demi="btn-signin"]'));
-    await p.fill('[data-demi="signin-email"]', 'demo@example.com');
-    await p.fill('[data-demi="signin-password"]', 'wrong');
-    await p.click('[data-demi="btn-signin"]');
+    assert.ok(await p.$('[data-testid="btn-signin"]'));
+    await p.fill('[data-testid="signin-email"]', 'demo@example.com');
+    await p.fill('[data-testid="signin-password"]', 'wrong');
+    await p.click('[data-testid="btn-signin"]');
     assert.equal((await p.textContent('#signin-error')).trim(), "That password isn't right.");
-    await p.fill('[data-demi="signin-password"]', 'arcade');
-    await p.click('[data-demi="btn-signin"]');
+    await p.fill('[data-testid="signin-password"]', 'arcade');
+    await p.click('[data-testid="btn-signin"]');
     await p.waitForSelector('#app-crm');
     await p.reload(); await p.waitForSelector('#app-crm');
-    await p.click('[data-demi="btn-signout"]');
-    assert.ok(await p.$('[data-demi="btn-signin"]'));
+    await p.click('[data-testid="btn-signout"]');
+    assert.ok(await p.$('[data-testid="btn-signin"]'));
     await ctx.close();
   });
 
@@ -216,16 +216,16 @@ async function check(name, fn) {
   await check('/r/2/ is release 2, /r/1/ and /latest/ match the files, and the address can still override', async () => {
     const p = await page();
     await open(p, `${NEW}/r/2/#/crm/deals`);
-    assert.equal((await p.textContent('[data-demi="btn-new-deals"]')).trim(), '+ Add deal');
+    assert.equal((await p.textContent('[data-testid="btn-new-deals"]')).trim(), '+ Add deal');
     await open(p, `${NEW}/r/2/?v=1#/crm/deals`);
-    assert.equal((await p.textContent('[data-demi="btn-new-deals"]')).trim(), '+ New deal');
+    assert.equal((await p.textContent('[data-testid="btn-new-deals"]')).trim(), '+ New deal');
     await open(p, `${NEW}/r/1/#/crm/contacts`);
     const r1 = await html(p);
     await open(p, `${NEW}/#/crm/contacts`);
     assert.equal(await html(p), r1);
     const latest = fs.readFileSync(path.join(__dirname, '..', 'public', 'latest', 'index.html'), 'utf8').match(/'v':'(\d+)'/)[1];
     await open(p, `${NEW}/latest/#/crm/deals`);
-    assert.equal((await p.textContent('[data-demi="btn-new-deals"]')).trim(), latest === '1' ? '+ New deal' : '+ Add deal');
+    assert.equal((await p.textContent('[data-testid="btn-new-deals"]')).trim(), latest === '1' ? '+ New deal' : '+ Add deal');
     const res = await fetch(`${NEW}/latest`, { redirect: 'manual' });
     assert.equal(res.status, 301);
     await p.close();
@@ -310,9 +310,9 @@ async function check(name, fn) {
     assert.equal(await p.textContent('#toast'), 'Something went wrong. Try again.');
     assert.ok(await p.$('#drawer'));
     await open(p, `${NEW}/?shadow=1#/crm/contacts`);
-    assert.ok(await p.$('arcade-action[data-demi="shadow-btn-new-contacts"]'));
+    assert.ok(await p.$('arcade-action[data-testid="shadow-btn-new-contacts"]'));
     assert.equal(await p.evaluate(() => !!document.querySelector('#root a#btn-new-contacts')), false);
-    await p.click('[data-demi="btn-new-contacts"]');
+    await p.click('[data-testid="btn-new-contacts"]');
     await p.waitForSelector('#drawer');
     await p.close();
   });
@@ -325,17 +325,17 @@ async function check(name, fn) {
     await p.click('#f-notes'); await p.keyboard.type('Hello');
     assert.equal(await p.textContent('#f-notes'), 'Hello');
     await p.click('#f-last'); await p.waitForSelector('#datepicker');
-    await p.click('[data-demi="dp-2026-11-10"]').catch(async () => { await p.click('[data-demi="dp-next"]'); await p.click('[data-demi="dp-2026-11-10"]'); });
+    await p.click('[data-testid="dp-2026-11-10"]').catch(async () => { await p.click('[data-testid="dp-next"]'); await p.click('[data-testid="dp-2026-11-10"]'); });
     assert.equal(await p.inputValue('#f-last'), '2026-11-10');
     await open(p, `${NEW}/?sensitive=1#/care/patients`);
     assert.match(await p.textContent('#tbl-patients thead'), /SSN.*Date of birth.*Diagnosis/);
     assert.match(await p.textContent('#tbl-patients tbody'), /9\d\d-\d\d-\d{4}/);
     await open(p, `${NEW}/?v=3#/crm/deals`);
-    assert.equal((await p.textContent('[data-demi="btn-new-deals"]')).trim(), '+ Create deal');
+    assert.equal((await p.textContent('[data-testid="btn-new-deals"]')).trim(), '+ Create deal');
     await open(p, `${NEW}/?v=3#/books`);
     assert.equal((await p.$$('.tile')).length, 3);
     await open(p, `${NEW}/?v=3#/help`);
-    assert.equal((await p.textContent('[data-demi="nav-tickets"]')).trim(), 'Requests');
+    assert.equal((await p.textContent('[data-testid="nav-tickets"]')).trim(), 'Requests');
     await p.close();
   });
 
@@ -488,6 +488,21 @@ async function check(name, fn) {
     assert.equal((await fetch(`${NEW}/api/store?tenant=9`, { method: 'POST', body: '{"set":[{"k":5}]}' })).status, 400);
     await fetch(`${NEW}/api/store?tenant=9`, { method: 'DELETE' });
     await ctxA.close(); await ctxB.close(); await c.context().close();
+  });
+
+  await check('demo help buttons sit only after the lobby headline and the Task Board Tasks heading', async () => {
+    const p = await page();
+    await open(p, `${NEW}/`);
+    assert.equal(await p.$$eval('[data-demi]', (l) => l.map((x) => x.parentElement.tagName + ':' + (x.getAttribute('data-demi') || ''))).then((x) => x.join()), 'H1:');
+    assert.equal(await p.textContent('.lobby h1'), 'SaaS Arcade');
+    await open(p, `${NEW}/#/pm/tasks`);
+    assert.equal(await p.$$eval('[data-demi]', (l) => l.map((x) => x.parentElement.tagName + ':' + x.getAttribute('data-demi')).join()), 'H2:edit-task');
+    for (const r of ['#/crm/deals', '#/pm/projects', '#/help/tickets', '#/pm/tasks/new']) {
+      await open(p, `${NEW}/${r}`);
+      assert.equal(await p.$$eval('[data-demi]:not(h2 > span)', (l) => l.length), 0, r);
+    }
+    assert.match(fs.readFileSync(path.join(__dirname, '..', 'public', 'index.html'), 'utf8'), /demiguide\.com\/v1\/demi\.js" data-app="2b87ca8e13a52d6a" data-launcher="off" async/);
+    await p.close();
   });
 
   await check('settings panel and play', async () => {
