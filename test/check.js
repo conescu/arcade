@@ -63,7 +63,7 @@ async function check(name, fn) {
       await open(a, OLD + r);
       await open(b, NEW + r);
       const before = (await html(a)).replace(/data-demi=/g, 'data-testid=').replace(/<p>\d+ pretend apps full of fake data\. Play with anything, then hit reset to put it back\.<\/p>/, `<p class="lobby-sub" id="lobby-sub">Automation playground for agents</p><p>${TAGLINE}</p>`);
-      if (before !== (await html(b)).replace(/SaaS<img class="lobby-glyph"[^>]*> Arcade/, 'SaaS Arcade').replace(/<section class="lobby-office"[\s\S]*?<\/section>/, '').replace(/<span data-demi(="[a-z-]*")? data-demi-as="help"><\/span>/, '')) diffs.push(r);
+      if (before !== (await html(b)).replace(/SaaS<img class="lobby-glyph"[^>]*> Arcade/, 'SaaS Arcade').replace(/<section class="lobby-office"[\s\S]*?<\/section>/, '').replace(/<div data-demi-playlist="main" data-demos="[a-z,-]+"><\/div>/, '')) diffs.push(r);
     }
     assert.deepEqual(diffs, []);
     await a.close(); await b.close();
@@ -490,16 +490,17 @@ async function check(name, fn) {
     await ctxA.close(); await ctxB.close(); await c.context().close();
   });
 
-  await check('demo help buttons sit only after the lobby headline and the Task Board Tasks heading', async () => {
+  await check('demo playlists sit only after the lobby headline and the Task Board Tasks heading row', async () => {
     const p = await page();
+    const spots = () => p.$$eval('[data-demi-playlist]', (l) => l.map((x) => (x.previousElementSibling ? x.previousElementSibling.tagName + '.' + x.previousElementSibling.className : '') + '|' + x.getAttribute('data-demos')).join());
     await open(p, `${NEW}/`);
-    assert.equal(await p.$$eval('[data-demi]', (l) => l.map((x) => x.parentElement.tagName + ':' + (x.getAttribute('data-demi') || ''))).then((x) => x.join()), 'H1:');
+    assert.equal(await spots(), 'H1.|edit-task,edit-hero-banner');
     assert.equal(await p.textContent('.lobby h1'), 'SaaS Arcade');
     await open(p, `${NEW}/#/pm/tasks`);
-    assert.equal(await p.$$eval('[data-demi]', (l) => l.map((x) => x.parentElement.tagName + ':' + x.getAttribute('data-demi')).join()), 'H2:edit-task');
-    for (const r of ['#/crm/deals', '#/pm/projects', '#/help/tickets', '#/pm/tasks/new']) {
+    assert.equal(await spots(), 'DIV.page-head|edit-task');
+    for (const r of ['#/crm/deals', '#/pm/projects', '#/help/tickets', '#/crm']) {
       await open(p, `${NEW}/${r}`);
-      assert.equal(await p.$$eval('[data-demi]:not(h2 > span)', (l) => l.length), 0, r);
+      assert.equal(await p.$$eval('[data-demi],[data-demi-playlist]', (l) => l.length), 0, r);
     }
     assert.match(fs.readFileSync(path.join(__dirname, '..', 'public', 'index.html'), 'utf8'), /demiguide\.com\/v1\/demi\.js" data-app="2b87ca8e13a52d6a" data-launcher="off" async/);
     await p.close();
