@@ -2,11 +2,17 @@
 'use strict';
 var esc=core.esc,Q=core.Q,on=core.on,TP=core.TP,root=core.root,O=function(){return core.office};
 var CH=(function(){try{return JSON.parse(localStorage.getItem('arcade-lock'))||{}}catch(x){return{}}})();
-var MODE=String(Q.security!=null?Q.security:(CH.mode||'0')).toLowerCase();
-var ENFORCE=Q.enforce!=null?Q.enforce!=='0':CH.enforce!==false;
+var MODE='0',ENFORCE=true,ACTIVE=false,SCOPE=null;
 var LEVELS={'0':'None','1':'Password','2':'Password and emailed code','3':'Password and authenticator code','4':'Password and text-message code','5':'Password and picture puzzle','push':'Password and approval on your phone','sso':'Single sign-on only','passkey':'Passkey only','invite':'Invite only'};
-if(!LEVELS[MODE])MODE='1';
-var ACTIVE=MODE!=='0';
+var AK='arcade-lock-apps';
+function apps(){try{return JSON.parse(localStorage.getItem(AK))||{}}catch(x){return{}}}
+function scope(){var id=String(location.hash).replace(/^#\/?/,'').split(/[\/?]/)[0];if(core.byId[id])return id;if(/^(signin|signup|forgot|reset|join|idp)$/.test(id)){var h=sget(K.ret);id=h&&String(h).replace(/^#\/?/,'').split(/[\/?]/)[0];if(core.byId[id])return id}return null}
+function norm(m){m=String(m).toLowerCase();if(m==='none'||m==='off')m='0';return LEVELS[m]?m:'1'}
+function pick(){var app=scope(),saved=app&&apps()[app];
+ if(Q.security!=null){MODE=norm(Q.security);ENFORCE=Q.enforce!=null?Q.enforce!=='0':true;if(app){var all=apps();all[app]={mode:MODE,enforce:ENFORCE};try{localStorage.setItem(AK,JSON.stringify(all))}catch(x){}}}
+ else if(saved){MODE=norm(saved.mode);ENFORCE=Q.enforce!=null?Q.enforce!=='0':saved.enforce!==false}
+ else{MODE=norm(CH.mode||'0');ENFORCE=Q.enforce!=null?Q.enforce!=='0':CH.enforce!==false}
+ SCOPE=app;ACTIVE=MODE!=='0'}
 var K={ret:'arcade:'+TP+'return',acc:'arcade:'+TP+'accounts',sess:'arcade:'+TP+'session',pend:'arcade:'+TP+'pending',tok:'arcade:'+TP+'tokens',lock:'arcade:'+TP+'locks',dev:'arcade:'+TP+'device',keys:'arcade:'+TP+'passkeys'};
 var ROLES={Admin:[],Staff:['delete','reset','reset-all'],Contractor:['create','update','delete','reset','reset-all'],Customer:['create','update','delete','reset','reset-all']};
 var LOCK_AT=parseInt(Q.lockout,10)||0,IDLE=idle(Q.timeout),msg='',stepped=null;
@@ -87,7 +93,7 @@ function invitePage(){var e=E;E='';var a=current();document.title='Invite | SaaS
 function stepPage(){var s=stepped,e=E;E='';card('Confirm it\'s you','<p>To '+esc(s.label)+', enter a new code. '+(s.via==='totp'?'Use your authenticator app.':'We sent one to your '+(s.via==='sms'?'phone':'email')+'.')+'</p>'+err(e)+'<form id="step-form" data-testid="step-form">'+field('step-code','Code','text','','one-time-code')+'<button class="btn primary" id="btn-step" data-testid="btn-step">Confirm</button></form><p class="signin-links"><a href="#/office" data-testid="link-office">Open the Office</a><a href="#" data-sec="step-cancel" data-testid="link-cancel">Cancel</a></p>')}
 
 /* gate */
-core.A.ext.gates.push(function(r){if(!ACTIVE)return false;
+core.A.ext.gates.push(function(r){pick();if(!ACTIVE)return false;
  if(r.app==='office')return false;
  if(stepped&&!stepped.ok&&r.app===stepped.app)return stepPage(),true;
  var a=current();
@@ -179,7 +185,7 @@ function passkeySignIn(){if(!ENFORCE)return signIn(account(BUILTIN[0]));if(!wind
 /* lock menu */
 var LOCKSVG='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5Zm-3 8V7a3 3 0 0 1 6 0v3H9Zm3 4a2 2 0 0 1 1 3.7V19h-2v-1.3A2 2 0 0 1 12 14Z"/></svg>';
 var OPENSVG='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M8 10V7a4 4 0 0 1 7.8-1.2"/><path fill="currentColor" fill-rule="evenodd" d="M6 10h12a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2Zm6 4a2 2 0 0 0-1 3.7V19h2v-1.3A2 2 0 0 0 12 14Z"/></svg>';
-function lockBtn(){if(Q.lock==='0')return'';var off=MODE==='0'&&!on('signin'),st=off?'None':(MODE==='0'?'Sign-in':OPT[MODE])+(ENFORCE?', enforced':', not enforced'),t='Arcade Security: '+st;
+function lockBtn(){pick();if(Q.lock==='0')return'';var off=MODE==='0'&&!on('signin'),st=off?'None':(MODE==='0'?'Sign-in':OPT[MODE])+(ENFORCE?', enforced':', not enforced'),t='Arcade Security: '+st;
  return'<button class="btn-lock'+(off?' is-open':!ENFORCE?' is-loose':'')+'" id="btn-lock" data-testid="btn-lock" data-sec="lock" data-state="'+(off?'open':ENFORCE?'locked':'loose')+'" aria-haspopup="dialog" title="'+esc(t)+'" aria-label="'+esc(t)+'">'+(off?OPENSVG:LOCKSVG)+'</button>'}
 var ORDER=['0','1','2','3','4','5','push','sso','passkey','invite'];
 var OPT={'0':'None','1':'Password','2':'Password + emailed code','3':'Password + authenticator code','4':'Password + text-message code','5':'Password + picture puzzle','push':'Password + approval on your phone','sso':'Company sign-in (SSO)','passkey':'Passkey','invite':'Invite only'};
@@ -201,15 +207,15 @@ function hint(){var p=sget(K.pend),x='';
  else x=creds(MODE)+(MODE==='5'?' Answer: <b id="hint-code">'+esc(captcha())+'</b>':'');
  return'<p class="signin-hint" id="signin-hint" data-testid="signin-hint">'+x+(ENFORCE?'':' Security isn\'t enforced, so any entry gets you in.')+'</p>'}
 var modal=null,opener=null;
-function openLock(){if(modal)return;opener=document.activeElement;modal=document.createElement('div');modal.className='lock-wrap';modal.innerHTML='<div class="lock-modal" role="dialog" aria-modal="true" aria-labelledby="lock-title" id="lock-modal" data-testid="lock-modal"><button class="lock-x" id="btn-lock-close" data-testid="btn-lock-close" aria-label="Close">✕</button><h2 id="lock-title">Arcade Security</h2><p>Choose an option to simulate a security protocol. The goal is to demonstrate the workflow, not stop people from using the arcade.</p><label class="lock-enf"><input type="checkbox" id="lock-enforce" data-testid="lock-enforce"'+(ENFORCE?' checked':'')+(MODE==='0'?' disabled':'')+'> Enforce security</label><p class="lock-small">Uncheck this box to let users skip the security.</p><div class="lock-opts" role="radiogroup" aria-label="Security option">'+ORDER.map(function(m){return'<label class="lock-opt"><input type="radio" name="lock-mode" value="'+m+'" data-testid="lock-mode-'+m+'"'+(m===MODE?' checked':'')+'> '+esc(OPT[m])+'</label>'}).join('')+'</div><p class="lock-creds" id="lock-creds" data-testid="lock-creds">'+creds(MODE)+'</p>'+(MODE==='0'?'':'<p class="lock-small">The home page stays open. Each app asks you to sign in.</p>')+'</div>';
+function openLock(){if(modal)return;pick();opener=document.activeElement;modal=document.createElement('div');modal.className='lock-wrap';modal.innerHTML='<div class="lock-modal" role="dialog" aria-modal="true" aria-labelledby="lock-title" id="lock-modal" data-testid="lock-modal"><button class="lock-x" id="btn-lock-close" data-testid="btn-lock-close" aria-label="Close">✕</button><h2 id="lock-title">Arcade Security</h2><p>Choose an option to simulate a security protocol. The goal is to demonstrate the workflow, not stop people from using the arcade.</p><label class="lock-enf"><input type="checkbox" id="lock-enforce" data-testid="lock-enforce"'+(ENFORCE?' checked':'')+(MODE==='0'?' disabled':'')+'> Enforce security</label><p class="lock-small">Uncheck this box to let users skip the security.</p><div class="lock-opts" role="radiogroup" aria-label="Security option">'+ORDER.map(function(m){return'<label class="lock-opt"><input type="radio" name="lock-mode" value="'+m+'" data-testid="lock-mode-'+m+'"'+(m===MODE?' checked':'')+'> '+esc(OPT[m])+'</label>'}).join('')+'</div><p class="lock-creds" id="lock-creds" data-testid="lock-creds">'+creds(MODE)+'</p>'+(MODE==='0'?'':'<p class="lock-small">The home page stays open. Each app asks you to sign in.</p>')+'</div>';
  document.body.appendChild(modal);var c=modal.querySelector('input[name=lock-mode]:checked');(c||modal.querySelector('input')).focus();
  modal.addEventListener('click',function(ev){if(ev.target===modal||ev.target.closest('#btn-lock-close'))closeLock()});
  modal.addEventListener('change',function(ev){var t=ev.target,m=t.name==='lock-mode'?t.value:MODE,e=t.id==='lock-enforce'?t.checked:ENFORCE;apply(m,e)})}
 function closeLock(){if(!modal)return;modal.remove();modal=null;if(opener&&opener.focus)opener.focus()}
 document.addEventListener('keydown',function(ev){if(modal&&ev.key==='Escape')closeLock()});
-function apply(m,e){try{localStorage.setItem('arcade-lock',JSON.stringify({mode:m,enforce:e}))}catch(x){}
+function apply(m,e){try{if(SCOPE){var all=apps();all[SCOPE]={mode:m,enforce:e};localStorage.setItem(AK,JSON.stringify(all))}else localStorage.setItem('arcade-lock',JSON.stringify({mode:m,enforce:e}))}catch(x){}
  sput(K.pend,null);sput('arcade:'+TP+'captcha',null);var u=new URL(location.href);u.searchParams.delete('security');u.searchParams.delete('enforce');sessionStorage.setItem('arcade-lock-open','1');location.replace(u.toString());if(u.toString()===location.href)location.reload()}
 document.addEventListener('click',function(ev){if(ev.target.closest('[data-sec="lock"]')){ev.preventDefault();openLock()}});
 if(sessionStorage.getItem('arcade-lock-open')){sessionStorage.removeItem('arcade-lock-open');setTimeout(function(){openLock();core.toast(OPT[MODE]+(MODE!=='0'&&!ENFORCE?', not enforced':''))},0)}
-core.security={mode:MODE,levels:LEVELS,current:current,role:role,enforce:ENFORCE,open:openLock};
+pick();core.security={get mode(){return MODE},levels:LEVELS,current:current,role:role,get enforce(){return ENFORCE},open:openLock};
 });

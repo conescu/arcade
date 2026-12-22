@@ -56,6 +56,20 @@ let U;
   p = await fresh('?security=passkey', '#/signup'); const cdp = await p.context().newCDPSession(p); await cdp.send('WebAuthn.enable'); await cdp.send('WebAuthn.addVirtualAuthenticator', { options: { protocol: 'ctap2', transport: 'internal', hasResidentKey: true, hasUserVerification: true, isUserVerified: true } });
   await p.fill('#signup-name', 'Kim Lo'); await p.fill('#signup-email', 'kim@acme.test'); await p.click('#btn-signup'); await p.fill('#signup-code', await code(p)); await p.click('#btn-verify'); await p.waitForSelector('#lobby-grid');
   await p.click('#btn-signout'); await p.goto(U + '?security=passkey#/crm'); await p.click('#btn-passkey'); await p.waitForSelector('#app-crm');
+  // per-app lock remembered without the setting in the address
+  { const c = await b.newContext(); p = await c.newPage(); p.on('pageerror', e => errs.push(e.message));
+    await p.goto(U + '?security=1#/pm'); await p.waitForSelector('#auth-form');
+    await p.goto(U + '#/pm/tasks'); await p.reload(); await p.waitForSelector('#auth-form');
+    await p.goto(U + '#/ads'); await p.reload(); await p.waitForSelector('#app-ads'); assert.equal(await p.getAttribute('#btn-lock', 'data-state'), 'open');
+    await p.goto(U + '#/'); await p.reload(); await p.waitForSelector('#lobby-grid'); await p.click('#card-pm a, #card-pm'); await p.waitForSelector('#auth-form');
+    await signin(p, 'alex@example.com', 'arcade'); await p.waitForSelector('#app-pm'); assert.equal(await p.getAttribute('#btn-lock', 'data-state'), 'locked');
+    await p.goto(U + '#/pm/tasks'); await p.reload(); await p.waitForSelector('#app-pm');
+    const st = await c.storageState(); const c2 = await b.newContext({ storageState: st }); const q = await c2.newPage(); await q.goto(U + '#/pm/tasks'); await q.waitForSelector('#app-pm'); await c2.close();
+    await p.click('#btn-signout'); await p.waitForSelector('#auth-form'); await p.goto(U + '#/pm/tasks'); await p.reload(); await p.waitForSelector('#auth-form');
+    await p.goto(U + '?security=0#/pm'); await p.waitForSelector('#app-pm'); await p.goto(U + '#/pm'); await p.reload(); await p.waitForSelector('#app-pm'); await c.close(); }
+  { const c = await b.newContext(); p = await c.newPage();
+    await p.goto(U + '?security=3&enforce=0#/crm'); await p.waitForSelector('#auth-form'); await p.goto(U + '#/crm/deals'); await p.reload(); await p.waitForSelector('#auth-form');
+    assert.equal(await p.getAttribute('#btn-lock', 'data-state'), 'loose'); await p.click('#btn-signin'); await p.waitForSelector('#totp-form'); await p.click('#btn-verify'); await p.waitForSelector('#app-crm'); await c.close(); }
   // invite only
   p = await fresh('?security=invite', '#/signup'); assert.match(await p.textContent('#auth-card'), /need an invite/);
   assert.deepEqual(errs, []); await b.close(); server.close(); console.log('security: all sign-in paths passed');

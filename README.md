@@ -172,7 +172,7 @@ The yellow lock at the top right of every screen opens **Arcade Security**. Pick
 - The test sign-in is shown in the menu and on each sign-in page: `alex@example.com`, password `arcade` (or `Sample1234`). Any code is shown there too.
 - Untick **Enforce security** to keep the screens but let any entry through.
 
-The choice is remembered in this browser. `?security=` in the address wins over it, `enforce=0` turns enforcing off, and `lock=0` hides the lock.
+The choice is remembered in this browser. Set from inside an app (or with `?security=` on that app's address), it locks that app only, until it is set back to None or `security=0`. Set from the home page, it applies to every app without its own setting. `?security=` in the address wins, `enforce=0` turns enforcing off, and `lock=0` hides the lock.
 
 ## Shared state
 `shared=1` (with `server=1`) keeps the apps, the Office and the accounts on the server instead of in one
