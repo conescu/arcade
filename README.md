@@ -215,7 +215,8 @@ original site in `test/fixtures/v1`, checks every hook, and checks each setting 
 - `panel.js`    the settings page.
 - `suite.js`    The Office row of tiles in the lobby.
 - `sync.js`     shared state between browsers (`shared=1`).
-- `avatars.js`  puts a random avatar from `public/avatars/` in the lobby headline (`tools/avatars.js` draws them).
+- `logo.js`     holds one line, the lobby logo's name (`'rocket'` or `'dino'`, or any file name in `public/avatars/`). Change it and push to swap the logo.
+- `avatars.js`  puts that logo from `public/avatars/` in the lobby headline (`tools/avatars.js` draws them).
 - `annoy.js`    cookie banner, tour, slow screens, failing saves, iframe, shadow DOM, form extras, sensitive data.
 - `server.js`   optional server: serves the site and counts events.
 - `apps.js`     all data: name pools, then one config object per app (entities, columns, dashboard, visual panel).

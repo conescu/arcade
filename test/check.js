@@ -409,7 +409,7 @@ async function check(name, fn) {
     assert.ok(await img.evaluate((i) => i.complete && i.naturalWidth > 0));
     assert.equal((await p.textContent('.lobby h1')).trim(), 'SaaS Arcade');
     await open(p, `${NEW}/r/2/?test=1`);
-    assert.equal(await p.getAttribute('.lobby-glyph', 'data-avatar'), 'alien');
+    assert.equal(await p.getAttribute('.lobby-glyph', 'data-avatar'), fs.readFileSync(path.join(__dirname, '..', 'public', 'logo.js'), 'utf8').match(/'([a-z]+)'/)[1]);
     assert.ok(await p.$eval('.lobby-glyph', (i) => i.complete && i.naturalWidth > 0));
     await p.close();
   });
