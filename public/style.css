@@ -234,3 +234,4 @@ label:has(.dp-input){position:relative}
 .vh{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 .lobby-word{display:inline-block;overflow:visible}
 .lobby-title .lobby-glyph{margin-right:.395em}
+.lobby-head button[data-playlist]{margin-top:14px}
