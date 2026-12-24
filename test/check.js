@@ -39,7 +39,7 @@ async function check(name, fn) {
 
   async function page(ctx) {
     const p = await (ctx || browser).newPage({ viewport: { width: 1280, height: 800 } });
-    await p.route(/fonts\.(googleapis|gstatic)\.com|demiguide\.com\//, (r) => r.abort());
+    await p.route(/fonts\.(googleapis|gstatic)\.com\//, (r) => r.abort());
     return p;
   }
   const html = (p) => p.evaluate(() => document.getElementById('root').innerHTML);
@@ -62,8 +62,8 @@ async function check(name, fn) {
     for (const r of routes) {
       await open(a, OLD + r);
       await open(b, NEW + r);
-      const before = (await html(a)).replace(/data-demi=/g, 'data-testid=').replace(/Subline/g, 'Supporting text').replace(/(for="f-campaign">)Campaign</g, '$1Campaign name<').replace(/(for="f-format">)Format</g, '$1Ad format<').replace(/(<table id="tbl-creatives"><thead><tr><th[^>]*>[^<]*<\/th><th[^>]*>)Format</, '$1Ad format<').replace(/(<table id="tbl-creatives"><thead><tr>(?:<th[^>]*>[^<]*<\/th>)*?<th[^>]*>)Campaign</, '$1Campaign name<').replace(/<p>\d+ pretend apps full of fake data\. Play with anything, then hit reset to put it back\.<\/p>/, `<p class="lobby-sub" id="lobby-sub">Automation playground for agents</p><p>${TAGLINE}</p>`);
-      if (before !== (await html(b)).replace(/<h1 class="lobby-title"><span class="vh">SaaS Arcade<\/span><svg[\s\S]*?<\/svg>(<img[^>]*>)?<wbr><svg[\s\S]*?<\/svg><\/h1>/, '<h1>SaaS Arcade</h1>').replace(/<section class="lobby-office"[\s\S]*?<\/section>/, '').replace(/<button class="btn-lock[^"]*"[^>]*>.*?<\/button>/g, '').replace('<div class="lobby-actions"><span data-demi="" data-demi-as="help"></span>', '').replace('</div></div><div class="grid"', '</div><div class="grid"').replace(/<span data-demi="edit-task" data-demos="edit-task" data-demi-as="help"><\/span>/, '')) diffs.push(r);
+      const before = (await html(a)).replace(/Subline/g, 'Supporting text').replace(/(for="f-campaign">)Campaign</g, '$1Campaign name<').replace(/(for="f-format">)Format</g, '$1Ad format<').replace(/(<table id="tbl-creatives"><thead><tr><th[^>]*>[^<]*<\/th><th[^>]*>)Format</, '$1Ad format<').replace(/(<table id="tbl-creatives"><thead><tr>(?:<th[^>]*>[^<]*<\/th>)*?<th[^>]*>)Campaign</, '$1Campaign name<').replace(/<p>\d+ pretend apps full of fake data\. Play with anything, then hit reset to put it back\.<\/p>/, `<p class="lobby-sub" id="lobby-sub">Automation playground for agents</p><p>${TAGLINE}</p>`);
+      if (before !== (await html(b)).replace(/<h1 class="lobby-title"><span class="vh">SaaS Arcade<\/span><svg[\s\S]*?<\/svg>(<img[^>]*>)?<wbr><svg[\s\S]*?<\/svg><\/h1>/, '<h1>SaaS Arcade</h1>').replace(/<section class="lobby-office"[\s\S]*?<\/section>/, '').replace(/<button class="btn-lock[^"]*"[^>]*>.*?<\/button>/g, '').replace('<div class="lobby-actions">', '').replace('</div></div><div class="grid"', '</div><div class="grid"')) diffs.push(r);
     }
     assert.deepEqual(diffs, []);
     await a.close(); await b.close();
@@ -488,22 +488,6 @@ async function check(name, fn) {
     assert.equal((await fetch(`${NEW}/api/store?tenant=9`, { method: 'POST', body: '{"set":[{"k":5}]}' })).status, 400);
     await fetch(`${NEW}/api/store?tenant=9`, { method: 'DELETE' });
     await ctxA.close(); await ctxB.close(); await c.context().close();
-  });
-
-  await check('demo help buttons: left of Reset all apps on the lobby, after the Tasks heading on Task Board', async () => {
-    const p = await page();
-    const spots = () => p.$$eval('[data-demi]', (l) => l.map((x) => x.parentElement.tagName + '|' + (x.nextElementSibling ? x.nextElementSibling.id : '') + '|' + x.getAttribute('data-demi') + '|' + (x.getAttribute('data-demos') || '')).join());
-    await open(p, `${NEW}/`);
-    assert.equal(await spots(), 'DIV|btn-reset-all||');
-    assert.equal(await p.$$eval('[data-demi-playlist]', (l) => l.length), 0);
-    await open(p, `${NEW}/#/pm/tasks`);
-    assert.equal(await spots(), 'H2||edit-task|edit-task');
-    for (const r of ['#/crm', '#/crm/deals', '#/pm', '#/pm/projects', '#/help/tickets']) {
-      await open(p, `${NEW}/${r}`);
-      assert.equal(await p.$$eval('[data-demi],[data-demi-playlist]', (l) => l.length), 0, r);
-    }
-    assert.match(fs.readFileSync(path.join(__dirname, '..', 'public', 'index.html'), 'utf8'), /demiguide\.com\/v1\/demi\.js" data-app="2b87ca8e13a52d6a" data-launcher="off" async/);
-    await p.close();
   });
 
   await check('settings panel and play', async () => {
