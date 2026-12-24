@@ -235,3 +235,16 @@ label:has(.dp-input){position:relative}
 .lobby-word{display:inline-block;overflow:visible}
 .lobby-title .lobby-glyph{margin-right:.395em}
 .lobby-head button[data-playlist]{margin-top:14px}
+@media (max-width:760px){
+.app{grid-template-rows:auto auto 1fr;grid-template-columns:minmax(0,1fr)}
+.app>*{min-width:0}
+.topbar{flex-wrap:wrap;row-gap:8px;padding:8px 12px;gap:8px;min-height:56px;height:auto}
+.topbar .btn,.topbar .btn-coin,.topbar select{min-height:44px;white-space:nowrap}
+.topbar .appname{flex:1 1 auto;min-width:0}
+.btn-lock{width:44px;height:44px}
+.topbar .spacer{display:none}
+.topbar .avatar{width:44px;height:44px}
+.side a,.side button{min-height:44px;display:inline-flex;align-items:center;white-space:nowrap}
+.main{min-width:0}
+.lobby-actions{flex-wrap:wrap}
+}
