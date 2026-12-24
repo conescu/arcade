@@ -1,1 +1,1 @@
-window.ARCADE_LOGO = 'rocket';
+window.ARCADE_LOGO = 'dino';
